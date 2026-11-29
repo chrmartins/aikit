@@ -1,0 +1,29 @@
+{
+  "name": "@aikit/cli",
+  "version": "1.0.0",
+  "private": true,
+  "description": "aikit no terminal (Ink): loops de IA em grafo e esteira de testes",
+  "type": "module",
+  "bin": {
+    "aikit": "./bin/aikit.ts"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning bin/aikit.ts",
+    "check-types": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --test \"test/**/*.test.ts\" \"test/**/*.test.tsx\"",
+    "capturar": "tsx scripts/capturar.tsx"
+  },
+  "dependencies": {
+    "ink": "^7.1.1",
+    "react": "19.2.8",
+    "tsx": "^4.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "@types/react": "^19",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

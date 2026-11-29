@@ -1,0 +1,8 @@
+{
+  "titulo": "Função com testes",
+  "descricao": "Implementar uma função pequena com testes, num projeto Node sem dependências. O aceite escondido confere casos que a spec descreve, mas que o agente precisa cobrir sozinho.",
+  "origem": "specs",
+  "verificacoes": [{ "rotulo": "Testes", "comando": "npm test", "pasta": "." }],
+  "aceite": [{ "rotulo": "testes de aceite", "comando": "node --disable-warning=ExperimentalWarning --test '.aikit-aceite/*.test.ts'" }],
+  "orcamento": { "custo": 5, "horas": 1 }
+}

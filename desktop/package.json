@@ -1,0 +1,30 @@
+{
+  "name": "@aikit/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "aikit no desktop (Electron + React): loops de IA em grafo e esteira de testes",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node --disable-warning=ExperimentalWarning scripts/build.ts",
+    "start": "electron .",
+    "check-types": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^37.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.3.5"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

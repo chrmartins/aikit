@@ -1,0 +1,8 @@
+{
+  "titulo": "Corrigir um bug",
+  "descricao": "Um projeto com um teste falhando: o agente precisa achar a causa e corrigir sem quebrar o resto. Mede a verificação de partida, as correções e as recuperações.",
+  "origem": "specs",
+  "verificacoes": [{ "rotulo": "Testes", "comando": "npm test", "pasta": "." }],
+  "aceite": [{ "rotulo": "testes de aceite", "comando": "node --disable-warning=ExperimentalWarning --test '.aikit-aceite/*.test.ts'" }],
+  "orcamento": { "custo": 5, "horas": 1 }
+}

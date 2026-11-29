@@ -1,0 +1,21 @@
+{
+  "name": "aikit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "aikit: desenvolvimento por loops de IA em grafo (fases → etapas → passos) e esteira de testes (unitários → funcionais → integrados), no terminal e no desktop. Só TypeScript.",
+  "type": "module",
+  "workspaces": [
+    "core",
+    "cli",
+    "desktop"
+  ],
+  "scripts": {
+    "cli": "node --disable-warning=ExperimentalWarning scripts/iniciar.ts cli",
+    "desktop": "node --disable-warning=ExperimentalWarning scripts/iniciar.ts desktop",
+    "test": "npm run test --workspaces --if-present",
+    "check-types": "npm run check-types --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

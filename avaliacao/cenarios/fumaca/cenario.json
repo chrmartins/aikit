@@ -1,0 +1,7 @@
+{
+  "titulo": "Fumaça",
+  "descricao": "O mínimo: uma etapa que cria um arquivo. Confere se o loop inteiro anda (planejar não entra; specs prontas). Serve para testar o próprio aikit, inclusive com o agente falso.",
+  "origem": "specs",
+  "aceite": [{ "rotulo": "a pasta da entrega existe", "comando": "test -d aikit-demo" }],
+  "garantias": { "revisar": false }
+}

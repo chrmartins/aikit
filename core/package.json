@@ -1,0 +1,19 @@
+{
+  "name": "@aikit/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "O motor do aikit: loops em grafo, vigia, Claude, esteira de testes e o formato em .aikit/. Sem interface.",
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit -p tsconfig.json",
+    "test": "node --import tsx --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
