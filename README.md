@@ -43,7 +43,8 @@ plano ─▶ FASES ─▶ ETAPAS (uma spec cada) ─▶ ITERAÇÃO com 8 passos 
 - Os commits são **locais**, restritos ao escopo e feitos numa **branch própria** (`aikit/<nome>`). O aikit nunca faz push.
 - **Garantias de qualidade:** cada spec tem critérios de aceite (dado / quando / então) com tarefas de teste; o
   Aplicar só termina se algum arquivo mudou, nenhum teste sumiu e nenhum teste foi desativado; um passo **Revisar**,
-  com uma sessão independente, confere a entrega contra a spec e manda corrigir o que faltar.
+  com uma sessão independente, confere a entrega contra a spec e aponta o teste que prova cada critério de aceite; o
+  aikit confere no disco que esse teste existe, e critério sem prova vira tarefa.
 - **Plano editável:** com o loop parado, dá para incluir, editar, mover e remover etapas pendentes e fases; o que já foi
   entregue fica travado, e cada mudança fica registrada.
 - **Aprovação por fase** (ligada por padrão): o loop para ao fim de cada fase para você revisar. Aprovou, ele segue; pediu

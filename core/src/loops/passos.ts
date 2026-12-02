@@ -22,7 +22,7 @@ import {
 } from './contexto.js';
 import { etapas, pastaArquivada, pastaDaSpec } from './loops.js';
 import { ESQUEMA_PROPOSTA, ESQUEMA_REVISAO, montarPrompt, textoDasVerificacoes, textoDoEscopo } from './prompts.js';
-import { conferirEntrega, qualidadeDe, temCriterios, textoDaConferencia } from './qualidade.js';
+import { conferirEntrega, conferirEvidencias, criteriosDaSpec, type Evidencia, qualidadeDe, temCriterios, textoDaConferencia, textoDasEvidencias } from './qualidade.js';
 import { lerTarefas, progresso } from './tarefas.js';
 import type { IdPasso, Situacao } from './tipos.js';
 import { rodarVerificacoes, verificarComCorrecoes } from './verificacoes.js';
@@ -278,16 +278,29 @@ const revisar: DefinicaoDoPasso = {
         }),
         { esquema: ESQUEMA_REVISAO },
       );
-      const r = respostaEstruturada<{ aprovado?: boolean; resumo?: string; problemas?: string[]; tarefasNovas?: string[] }>(fim.resultado);
-      if (!r) throw new FalhaDoPasso('a revisão terminou sem a resposta estruturada (aprovado, resumo, problemas, tarefasNovas)');
+      const r = respostaEstruturada<{ aprovado?: boolean; resumo?: string; problemas?: string[]; tarefasNovas?: string[]; evidencias?: Evidencia[] }>(fim.resultado);
+      if (!r) throw new FalhaDoPasso('a revisão terminou sem a resposta estruturada (aprovado, resumo, problemas, tarefasNovas, evidencias)');
       for (const problema of r.problemas ?? []) ctx.monitor.log('aviso', `revisão: ${umaLinha(problema, 200)}`);
       const novas = (r.tarefasNovas ?? []).map((t) => umaLinha(t, 200)).filter(Boolean);
-      if (r.aprovado || !novas.length) {
-        const resumo = umaLinha(r.resumo || (r.aprovado ? 'aprovada' : 'com ressalvas'), 120);
-        if (!r.aprovado) return { situacao: 'aviso', detalhe: `ressalvas sem ajuste: ${resumo}` };
-        return { situacao: ajustes ? 'aviso' : undefined, detalhe: ajustes ? `aprovada após ${ajustes} ajuste(s)` : `aprovada · ${resumo}` };
+      // cada critério precisa de um teste que o prove, conferido no disco (não basta o revisor aprovar)
+      const criterios = criteriosDaSpec(dir);
+      const provas = conferirEvidencias(ctx.projeto.raiz, criterios, Array.isArray(r.evidencias) ? r.evidencias : []);
+      if (criterios.length) {
+        fs.writeFileSync(path.join(dir, 'evidencias.md'), textoDasEvidencias(provas, rodada));
+        for (const s of provas.semProva) {
+          ctx.monitor.log('aviso', `revisão: ${s.criterio.id} sem prova (${umaLinha(s.motivo, 160)})`);
+          if (!novas.some((t) => t.includes(s.criterio.id)))
+            novas.push(umaLinha(`Teste do ${s.criterio.id}: escrever (ou corrigir) um teste que prove "${s.criterio.texto}"`, 200));
+        }
       }
-      if (rodada > ctx.limites.revisoes) return { situacao: 'aviso', detalhe: `${novas.length} ajuste(s) pedidos além do limite de ${ctx.limites.revisoes} rodada(s)` };
+      const placar = criterios.length ? ` · ${provas.provados.length}/${criterios.length} critério(s) com prova` : '';
+      const aprovado = !!r.aprovado && !provas.semProva.length;
+      if (aprovado || !novas.length) {
+        const resumo = umaLinha(r.resumo || (aprovado ? 'aprovada' : 'com ressalvas'), 120);
+        if (!aprovado) return { situacao: 'aviso', detalhe: `ressalvas sem ajuste: ${resumo}${placar}` };
+        return { situacao: ajustes ? 'aviso' : undefined, detalhe: ajustes ? `aprovada após ${ajustes} ajuste(s)${placar}` : `aprovada · ${resumo}${placar}` };
+      }
+      if (rodada > ctx.limites.revisoes) return { situacao: 'aviso', detalhe: `${novas.length} ajuste(s) pedidos além do limite de ${ctx.limites.revisoes} rodada(s)${placar}` };
       // os ajustes viram tarefas da própria spec: o Aplicar e o Verificar rodam de novo aqui
       const arquivo = path.join(dir, 'tarefas.md');
       const grupo = `\n## Revisão ${rodada}\n\n${novas.map((t, i) => `- [ ] R${rodada}.${i + 1} ${t}`).join('\n')}\n`;

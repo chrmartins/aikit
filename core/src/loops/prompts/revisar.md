@@ -12,7 +12,13 @@ conferir se a entrega cumpre a spec, e não reescrever o código.
 {{ARQUIVOS}}
 
 3. Para cada critério de aceite, confira se existe código que o cumpre **e** um
-   teste que o cobre de verdade (não um teste vazio ou que sempre passa).
+   teste que o cobre de verdade (não um teste vazio ou que sempre passa): o teste
+   precisa provar o "então" do critério, na situação do "dado". Um teste que
+   prova o contrário do critério (escrito para outro critério) não vale.
+   Registre a **evidência** de cada critério: o arquivo do teste e o nome do
+   teste exatamente como está no código. O aikit confere no disco que o arquivo
+   existe e cita esse nome. Sem um teste que prove o critério, não invente:
+   deixe o critério sem evidência e peça a tarefa que falta.
 4. Procure o que a spec pede e não foi feito, tarefas marcadas sem
    implementação, testes fracos e erros evidentes.
 
@@ -34,4 +40,7 @@ Responda com:
 - `resumo`: uma frase sobre a entrega;
 - `problemas`: o que encontrou (lista vazia se nada);
 - `tarefasNovas`: as tarefas para corrigir (lista vazia se aprovado), cada uma
-  uma frase curta, sem o `- [ ]`.
+  uma frase curta, sem o `- [ ]`;
+- `evidencias`: uma por critério provado, com `criterio` (ex.: `CA-2`),
+  `arquivo` (caminho do teste, relativo à raiz) e `teste` (o nome do teste,
+  copiado do código).

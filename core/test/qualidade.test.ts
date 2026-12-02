@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { AGENTES } from '../src/agentes/agentes.js';
 import { arquivoDeConfig } from '../src/config.js';
 import { caminhos, criarDeSpecs, etapas, gravarLoop, lerLoop } from '../src/loops/loops.js';
-import { temCriterios } from '../src/loops/qualidade.js';
+import { conferirEvidencias, criteriosDaSpec, temCriterios } from '../src/loops/qualidade.js';
 import { executarVigia } from '../src/loops/vigia.js';
 import { gravarJson } from '../src/util/arquivos.js';
 import { ARQUIVO_DE_TESTE, branchAtual, TESTE_DESATIVADO } from '../src/util/git.js';
@@ -134,4 +134,47 @@ test('bloqueios do projeto chegam a cada agente', () => {
   assert.ok(copilot.includes('--deny-url=https://api.producao.com/v1'));
   const codex = AGENTES.codex.argumentos(pedido);
   assert.match(codex[codex.length - 1], /`psql`[\s\S]*`config\/producao\.yml`[\s\S]*`https:\/\/api\.producao\.com\/v1`/);
+});
+
+test('evidência por critério: lida da spec e conferida no disco', () => {
+  const { raiz } = repositorio();
+  const spec = fs.mkdtempSync(path.join(raiz, 'spec-'));
+  fs.writeFileSync(
+    path.join(spec, 'proposta.md'),
+    '# X\n\n## Critérios de aceite\n\n- **CA-1** Dado o GET inicial falhou, quando um POST dá certo, então o erro some\n- **CA-2** Dado 3 falhas do GET, então mostra o erro de carga\n',
+  );
+  const criterios = criteriosDaSpec(spec);
+  assert.deepEqual(criterios.map((c) => c.id), ['CA-1', 'CA-2']);
+  fs.mkdirSync(path.join(raiz, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(raiz, 'src', 'lista.test.ts'), "it('POST ok tira o erro de carga', () => {});\n");
+  fs.writeFileSync(path.join(raiz, 'src', 'lista.ts'), "// it('mostra o erro após 3 falhas')\n");
+  const r = conferirEvidencias(raiz, criterios, [
+    { criterio: 'ca-1', arquivo: './src/lista.test.ts', teste: 'POST ok tira o erro de carga' },
+    { criterio: 'CA-2', arquivo: 'src/lista.ts', teste: 'mostra o erro após 3 falhas' },
+  ]);
+  assert.deepEqual(r.provados, [{ criterio: 'CA-1', arquivo: 'src/lista.test.ts', teste: 'POST ok tira o erro de carga' }]);
+  assert.match(r.semProva[0].motivo, /não é um arquivo de teste/);
+  const r2 = conferirEvidencias(raiz, criterios, [
+    { criterio: 'CA-1', arquivo: 'src/nao-existe.test.ts', teste: 'x' },
+    { criterio: 'CA-2', arquivo: 'src/lista.test.ts', teste: 'mostra o erro após 3 falhas' },
+  ]);
+  assert.match(r2.semProva.find((x) => x.criterio.id === 'CA-1')!.motivo, /não existe/);
+  assert.match(r2.semProva.find((x) => x.criterio.id === 'CA-2')!.motivo, /não tem o teste/);
+  assert.match(conferirEvidencias(raiz, criterios, []).semProva[0].motivo, /não apontou nenhum teste/);
+});
+
+test('revisão aprovada sem apontar o teste: o aikit não aceita, cria a tarefa e registra as evidências', async () => {
+  const r = repositorio();
+  const specs = fs.mkdtempSync(path.join(r.raiz, 'specs-'));
+  fs.writeFileSync(path.join(specs, '01-etapa.md'), '# Etapa\n\n## Critérios de aceite\n\n- **CA-1** Dado o projeto, quando a etapa termina, então o arquivo da etapa existe.\n\n- [ ] fazer a etapa\n');
+  criarDeSpecs(r.projeto, 'sem-prova', specs);
+  fs.rmSync(specs, { recursive: true, force: true });
+  const { projeto } = r;
+  assert.equal(await com({ AIKIT_FALSO_REVISAO: 'sem-evidencia' }, () => executarVigia(projeto, 'sem-prova')), 'concluido');
+  const e = etapas(lerLoop(projeto, 'sem-prova')!)[0];
+  const revisar = e.passos?.find((p) => p.id === 'revisar');
+  assert.match(revisar?.detalhe ?? '', /aprovada após 1 ajuste\(s\) · 1\/1 critério\(s\) com prova/);
+  const pasta = path.join(caminhos(projeto, 'sem-prova').arquivo, e.spec);
+  assert.match(fs.readFileSync(path.join(pasta, 'tarefas.md'), 'utf8'), /## Revisão 1\n\n- \[x\] R1\.1 Teste do CA-1:/);
+  assert.match(fs.readFileSync(path.join(pasta, 'evidencias.md'), 'utf8'), /\| CA-1 \| teste falso da etapa .+ \| provado \|/);
 });

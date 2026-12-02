@@ -136,12 +136,20 @@ export const ESQUEMA_PLANO = {
 
 export const ESQUEMA_REVISAO = {
   type: 'object',
-  required: ['aprovado', 'resumo', 'problemas', 'tarefasNovas'],
+  required: ['aprovado', 'resumo', 'problemas', 'tarefasNovas', 'evidencias'],
   properties: {
     aprovado: { type: 'boolean' },
     resumo: texto,
     problemas: { type: 'array', items: texto },
     tarefasNovas: { type: 'array', items: texto },
+    evidencias: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['criterio', 'arquivo', 'teste'],
+        properties: { criterio: texto, arquivo: texto, teste: texto },
+      },
+    },
   },
 };
 

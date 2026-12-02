@@ -269,13 +269,21 @@ switch (tarefa) {
   case 'revisar': {
     await ferramenta('Bash', { command: 'git diff --stat' });
     const tarefas = fs.readFileSync(path.join(spec, 'tarefas.md'), 'utf8');
+    const primeira = !/## Revisão/.test(tarefas);
+    // a evidência do CA-1: o teste que o Aplicar falso escreve na primeira pasta da entrega
+    const pastaDemo = (process.env.AIKIT_FALSO_PASTAS ?? '.').split(',')[0];
+    const evidencias = [{ criterio: 'CA-1', arquivo: path.join(pastaDemo, 'aikit-demo', `${path.basename(spec)}.test.ts`).replace(/^\.\//, ''), teste: `teste falso da etapa ${path.basename(spec)}` }];
     // AIKIT_FALSO_REVISAO=ajustes: a primeira revisão pede um ajuste; a seguinte aprova
-    if (process.env.AIKIT_FALSO_REVISAO === 'ajustes' && !/## Revisão/.test(tarefas)) {
+    if (process.env.AIKIT_FALSO_REVISAO === 'ajustes' && primeira) {
       await texto('Falta cobrir um caso do critério CA-1.');
-      fim({ aprovado: false, resumo: 'falta um caso', problemas: ['o CA-1 não cobre o caso vazio'], tarefasNovas: ['Cobrir o caso vazio do CA-1 com teste'] });
+      fim({ aprovado: false, resumo: 'falta um caso', problemas: ['o CA-1 não cobre o caso vazio'], tarefasNovas: ['Cobrir o caso vazio do CA-1 com teste'], evidencias });
+    } else if (process.env.AIKIT_FALSO_REVISAO === 'sem-evidencia' && primeira) {
+      // aprova, mas sem apontar o teste: o aikit não aceita e cria a tarefa
+      await texto('A entrega parece cumprir os critérios.');
+      fim({ aprovado: true, resumo: 'parece cumprir', problemas: [], tarefasNovas: [], evidencias: [] });
     } else {
       await texto('A entrega cumpre os critérios de aceite.');
-      fim({ aprovado: true, resumo: 'cumpre os critérios', problemas: [], tarefasNovas: [] });
+      fim({ aprovado: true, resumo: 'cumpre os critérios', problemas: [], tarefasNovas: [], evidencias });
     }
     break;
   }

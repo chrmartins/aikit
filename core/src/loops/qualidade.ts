@@ -34,6 +34,93 @@ export function temCriterios(pastaDaSpec: string): boolean {
   return /^#{2,3}\s*crit[ée]rios de aceite/im.test(`${ler('proposta.md')}\n${ler('tarefas.md')}`);
 }
 
+export interface Criterio {
+  id: string;
+  texto: string;
+}
+
+/** Os critérios de aceite da spec (`- **CA-N** Dado …`), da proposta e, numa spec pronta, das tarefas. */
+export function criteriosDaSpec(pastaDaSpec: string): Criterio[] {
+  const vistos = new Map<string, Criterio>();
+  for (const arquivo of ['proposta.md', 'tarefas.md']) {
+    let texto = '';
+    try {
+      texto = fs.readFileSync(path.join(pastaDaSpec, arquivo), 'utf8');
+    } catch {
+      continue;
+    }
+    for (const m of texto.matchAll(/^\s*[-*]\s*\*\*(CA-\d+)\*\*\s*(.+)$/gim)) {
+      const id = m[1].toUpperCase();
+      if (!vistos.has(id)) vistos.set(id, { id, texto: m[2].trim() });
+    }
+  }
+  return [...vistos.values()];
+}
+
+/** O teste que o revisor aponta como prova de um critério. */
+export interface Evidencia {
+  criterio: string;
+  arquivo: string;
+  teste: string;
+}
+
+export interface ConferenciaDeEvidencias {
+  /** Critério e o teste que o prova, conferido no disco. */
+  provados: Evidencia[];
+  /** Critérios sem evidência válida, com o motivo. */
+  semProva: { criterio: Criterio; motivo: string }[];
+}
+
+/**
+ * Confere as evidências no disco, sem depender do julgamento do revisor: cada critério
+ * precisa de um teste num arquivo de teste que existe e cita o nome apontado. Que esse
+ * teste passa, quem garante é o Verificar, que roda antes.
+ */
+export function conferirEvidencias(raiz: string, criterios: Criterio[], evidencias: Evidencia[]): ConferenciaDeEvidencias {
+  const provados: Evidencia[] = [];
+  const semProva: ConferenciaDeEvidencias['semProva'] = [];
+  for (const criterio of criterios) {
+    const doCriterio = evidencias.filter((e) => e.criterio?.trim().toUpperCase() === criterio.id);
+    if (!doCriterio.length) {
+      semProva.push({ criterio, motivo: 'o revisor não apontou nenhum teste que o prove' });
+      continue;
+    }
+    const motivos: string[] = [];
+    const valida = doCriterio.find((e) => {
+      const arquivo = (e.arquivo ?? '').trim().replace(/^\.\//, '');
+      const teste = (e.teste ?? '').trim();
+      if (!arquivo || !teste) return motivos.push('evidência sem arquivo ou sem nome de teste'), false;
+      if (!ARQUIVO_DE_TESTE.test(arquivo)) return motivos.push(`\`${arquivo}\` não é um arquivo de teste`), false;
+      let conteudo: string;
+      try {
+        conteudo = fs.readFileSync(path.resolve(raiz, arquivo), 'utf8');
+      } catch {
+        return motivos.push(`\`${arquivo}\` não existe`), false;
+      }
+      if (!conteudo.includes(teste)) return motivos.push(`\`${arquivo}\` não tem o teste "${umaLinha(teste, 80)}"`), false;
+      return true;
+    });
+    if (valida) provados.push({ criterio: criterio.id, arquivo: valida.arquivo.trim().replace(/^\.\//, ''), teste: valida.teste.trim() });
+    else semProva.push({ criterio, motivo: motivos.join('; ') });
+  }
+  return { provados, semProva };
+}
+
+/** O registro das evidências, gravado na pasta da spec (e arquivado com ela). */
+export function textoDasEvidencias(c: ConferenciaDeEvidencias, rodada: number): string {
+  const linhas = [
+    `# Evidências dos critérios de aceite`,
+    '',
+    `Conferidas pelo aikit na revisão ${rodada}: o arquivo de teste existe e cita o teste. Que o teste passa, garante o Verificar.`,
+    '',
+    '| critério | teste | arquivo | situação |',
+    '| --- | --- | --- | --- |',
+    ...c.provados.map((e) => `| ${e.criterio} | ${e.teste.replace(/\|/g, '\\|')} | \`${e.arquivo}\` | provado |`),
+    ...c.semProva.map((s) => `| ${s.criterio.id} | — | — | sem prova: ${s.motivo.replace(/\|/g, '\\|')} |`),
+  ];
+  return `${linhas.join('\n')}\n`;
+}
+
 const escopo = (ctx: Contexto) => ctx.loop.config.escopo;
 const excluir = (ctx: Contexto) => [pastaDoLoopRelativa(ctx), path.join(path.dirname(path.dirname(pastaDoLoopRelativa(ctx))), '.gitignore')];
 
