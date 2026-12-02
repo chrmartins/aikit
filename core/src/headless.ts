@@ -7,7 +7,7 @@ import { executarEsteira, listarExecucoes } from './esteira/execucao.js';
 import { aprendizadosDosLoops, consolidarMemoria, gerarSkills, type ResultadoDeMemoria } from './memoria/geracao.js';
 import { contextoDoProjeto, listarSkills } from './memoria/skills.js';
 import { AGENTES, ehIdDeAgente, IDS_DE_AGENTE, type IdAgente } from './agentes/agentes.js';
-import { agentePadrao, detectarAgentes, lerPreferencias, preferir } from './agentes/preferencias.js';
+import { agentePadrao, definirCotacao, definirPrecoDoToken, detectarAgentes, lerPreferencias, preferir } from './agentes/preferencias.js';
 import { ajustarGarantias, aprovar, alternarPausa, definirOrcamento, descartar, type Garantias, iniciar, parar, trocarAgente } from './loops/controle.js';
 import { editarPlano, type OperacaoDoPlano, travaDaEtapa } from './loops/edicao.js';
 import { aprovarFase, pedirAjustes, textoDaAprovacao } from './loops/fases.js';
@@ -18,7 +18,7 @@ import { planejarLoop } from './loops/planejador.js';
 import { executarVigia } from './loops/vigia.js';
 import { abrirProjeto, VERSAO } from './projeto.js';
 import { checarAmbiente } from './status.js';
-import { duracao, hora, usd } from './util/formato.js';
+import { duracao, gasto, hora, usd } from './util/formato.js';
 import { esperar } from './util/processo.js';
 
 const AJUDA = `aikit ${VERSAO} · desenvolvimento por loops de IA em grafo e esteira de testes
@@ -62,6 +62,9 @@ Sem argumentos abre a interface (Ink). Comandos sem tela:
                                               roda os cenários e mede (agente real exige --confirmar: gasta tokens)
   aikit avaliar:relatorios                    as avaliações já feitas
   aikit avaliar:comparar [--antes=id] [--depois=id]   compara duas avaliações (padrão: as duas últimas)
+  aikit agente:preco --agente=copilot --valor=3   preço do token ($ por 1 milhão de tokens; 0 remove): o gasto
+                                              em tokens mostra também uma estimativa em $
+  aikit cotacao --valor=5.50                  cotação do dólar (R$ por US$ 1; 0 remove): o gasto aparece em reais
   aikit memoria:gerar [--agente=…]            o agente estuda o projeto e escreve as skills (.claude/skills;
                                               .github/skills com o Copilot) e o AGENTS.md, se faltar
   aikit memoria:consolidar [--loop=x]         transforma os aprendizados dos loops em skills
@@ -148,7 +151,7 @@ export async function executarSemTela(a: Argumentos): Promise<number | undefined
       if (!loops.length) saida('nenhum loop. Crie um com: aikit loops:new --nome=x --objetivo="…"');
       for (const l of loops)
         saida(
-          `${l.nome.padEnd(24)} ${statusEfetivo(projeto, l).padEnd(13)} ${`${entregues(l)}/${etapas(l).length}`.padEnd(7)} ${duracao(l.totais.duracaoMs).padEnd(10)} ${usd(l.totais.custo)}`,
+          `${l.nome.padEnd(24)} ${statusEfetivo(projeto, l).padEnd(13)} ${`${entregues(l)}/${etapas(l).length}`.padEnd(7)} ${duracao(l.totais.duracaoMs).padEnd(10)} ${gasto(l.totais.custo, l.totais.tokens, l.config.agente)}`,
         );
       return 0;
     }
@@ -255,9 +258,30 @@ export async function executarSemTela(a: Argumentos): Promise<number | undefined
       const padrao = agentePadrao();
       for (const ag of detectarAgentes(true))
         saida(
-          `${ag.id === padrao ? '▶' : ' '} ${ag.nome.padEnd(16)} ${(ag.instalado ? ag.versao ?? 'instalado' : 'não instalado').padEnd(28)} ${p.modelos?.[ag.id] ? `modelo ${p.modelos[ag.id]}` : ag.instalado ? 'modelo padrão' : ag.instalar}`,
+          `${ag.id === padrao ? '▶' : ' '} ${ag.nome.padEnd(16)} ${(ag.instalado ? ag.versao ?? 'instalado' : 'não instalado').padEnd(28)} ${p.modelos?.[ag.id] ? `modelo ${p.modelos[ag.id]}` : ag.instalado ? 'modelo padrão' : ag.instalar}${p.precos?.[ag.id] ? ` · $ ${p.precos[ag.id]} por 1 milhão de tokens` : ''}`,
         );
       saida(p.agente ? '' : '\nnenhum agente escolhido: vale o primeiro instalado. Escolha com: aikit agente --usar=<agente>');
+      return 0;
+    }
+    case 'agente:preco': {
+      const agente = agenteDe(a);
+      if (!agente) throw new Error(`informe --agente (${IDS_DE_AGENTE.join(', ')})`);
+      const valor = Number(texto(a.opcoes.valor)?.replace(',', '.') ?? '');
+      if (texto(a.opcoes.valor) === undefined || !Number.isFinite(valor)) throw new Error('informe --valor (dólares por 1 milhão de tokens; 0 remove)');
+      definirPrecoDoToken(agente, valor || undefined);
+      saida(valor ? `${AGENTES[agente].nome}: $ ${valor} por 1 milhão de tokens` : `${AGENTES[agente].nome}: sem preço do token (só tokens)`);
+      return 0;
+    }
+    case 'cotacao': {
+      const bruto = texto(a.opcoes.valor);
+      const valor = Number(bruto?.replace(',', '.') ?? '');
+      if (bruto === undefined || !Number.isFinite(valor)) {
+        const atual = lerPreferencias().cotacao;
+        saida(atual ? `cotação do dólar: R$ ${atual} (o gasto aparece em reais). Troque com: aikit cotacao --valor=5.50` : 'sem cotação: o gasto aparece em dólares. Defina com: aikit cotacao --valor=5.50');
+        return 0;
+      }
+      definirCotacao(valor || undefined);
+      saida(valor ? `cotação do dólar: R$ ${valor}` : 'sem cotação: o gasto volta a aparecer em dólares');
       return 0;
     }
     case 'loops:agente': {
@@ -376,7 +400,7 @@ export async function executarSemTela(a: Argumentos): Promise<number | undefined
       const loop = lerLoop(projeto, nome);
       if (!loop) throw new Error(`loop "${nome}" não encontrado`);
       const ag = AGENTES[loop.config.agente ?? 'claude'];
-      saida(`${loop.nome} · ${loop.titulo} · ${statusEfetivo(projeto, loop)} · ${entregues(loop)}/${etapas(loop).length} etapas · ${duracao(loop.totais.duracaoMs)} · ${usd(loop.totais.custo)}`);
+      saida(`${loop.nome} · ${loop.titulo} · ${statusEfetivo(projeto, loop)} · ${entregues(loop)}/${etapas(loop).length} etapas · ${duracao(loop.totais.duracaoMs)} · ${gasto(loop.totais.custo, loop.totais.tokens, loop.config.agente)}`);
       saida(`agente: ${ag.nome}${loop.config.modelo ? ` · modelo ${loop.config.modelo}` : ''}`);
       for (const l of descreverOrcamento(projeto, nome)) saida(l);
       if (loop.aprovacaoDeFase) saida(`espera aprovação: ${textoDaAprovacao(loop).motivo}`);

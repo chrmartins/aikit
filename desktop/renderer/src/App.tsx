@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, classes, usePolling } from './apoio.ts';
+import { api, classes, definirPrecos, usePolling } from './apoio.ts';
 import { Icone, type NomeDoIcone } from './componentes.tsx';
 import { Avaliacao } from './telas/Avaliacao.tsx';
 import { DetalheDaEtapa } from './telas/DetalheDaEtapa.tsx';
@@ -84,6 +84,8 @@ export function App() {
   const [geracao, setGeracao] = useState(0);
   const projeto = usePolling(() => api().projeto(), 5000, [geracao]);
   const loops = usePolling(() => api().listarLoops(), 2000, [geracao]);
+  // o gasto em tokens mostra a estimativa em $ com o preço desta máquina
+  definirPrecos(projeto?.precos, projeto?.cotacao);
   const [inicioDecidido, setInicioDecidido] = useState(false);
 
   // sem projeto escolhido (primeira vez), a janela começa na tela Projetos

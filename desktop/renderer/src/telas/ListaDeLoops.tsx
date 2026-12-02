@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { InfoDoProjeto, ResumoDoLoop } from '../../../src/api.ts';
 import type { Ir } from '../App.tsx';
-import { api, classes, duracao, usd } from '../apoio.ts';
+import { api, classes, duracao, gasto } from '../apoio.ts';
 import { Botao, Cartao, Icone, PillDeStatus, TOM_DO_STATUS, Vazio } from '../componentes.tsx';
 
 /** Ordem dos cartões: o que pede atenção primeiro, os concluídos por último. */
@@ -161,7 +161,7 @@ export function ListaDeLoops({ loops, projeto, ir }: { loops?: ResumoDoLoop[]; p
                   {feitas} de {todas.length} etapas
                 </span>
                 <span>
-                  {duracao(loop.totais.duracaoMs)} · {usd(loop.totais.custo)}
+                  {duracao(loop.totais.duracaoMs)} · {gasto(loop.totais.custo, loop.totais.tokens, loop.config.agente)}
                 </span>
               </div>
             </button>

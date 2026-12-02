@@ -27,10 +27,53 @@ export function cronometro(ms: number): string {
   return h ? `${dois(h)}:${dois(Math.floor((s % 3600) / 60))}:${dois(s % 60)}` : `${dois(Math.floor(s / 60))}:${dois(s % 60)}`;
 }
 
-/** US$ 14,87 */
+/** $ 14,87 (o Claude Code informa o custo em dólares) */
 export function usd(valor: number | undefined): string {
-  if (!valor) return '–';
-  return `US$ ${valor.toFixed(2).replace('.', ',')}`;
+  return `$ ${(valor ?? 0).toFixed(2).replace('.', ',')}`;
+}
+
+/** 12.345 tokens (o Codex e o Copilot informam tokens, não dólares) */
+export function tokens(valor: number | undefined): string {
+  return `${Math.round(valor ?? 0).toLocaleString('pt-BR')} tokens`;
+}
+
+/**
+ * O gasto como o agente informa, sempre com um valor (é uma métrica): em
+ * dólares quando há custo, em tokens quando há tokens; sem nenhum dos dois
+ * ainda, zero na unidade do agente ($ no Claude, tokens no Codex e no Copilot).
+ */
+export function gasto(custo: number | undefined, tok?: number, agente?: string): string {
+  const cot = fonte.cotacao();
+  if (custo) return cot ? `${usd(custo)} · ≈ ${brl(custo * cot)}` : usd(custo);
+  const id = agente ?? 'claude';
+  if (!tok && id === 'claude') return cot ? `${usd(0)} · ≈ ${brl(0)}` : usd(0);
+  return comEstimativa(tok ?? 0, fonte.preco(id), cot);
+}
+
+/** R$ 10,45 */
+export function brl(valor: number | undefined): string {
+  return `R$ ${(valor ?? 0).toFixed(2).replace('.', ',')}`;
+}
+
+/**
+ * `12.345 tokens · ≈ R$ 0,20`: tokens × preço (dólares por 1 milhão de tokens) × cotação
+ * (reais por dólar). Sem cotação, a estimativa fica em dólares; sem preço, só os tokens.
+ */
+export function comEstimativa(tok: number, preco: number | undefined, cotacao?: number): string {
+  if (!preco) return tokens(tok);
+  const dolares = (tok * preco) / 1_000_000;
+  return `${tokens(tok)} · ≈ ${cotacao ? brl(dolares * cotacao) : usd(dolares)}`;
+}
+
+/** De onde vêm o preço do token de cada agente e a cotação do dólar (as preferências da máquina registram). */
+let fonte: { preco: (agente: string) => number | undefined; cotacao: () => number | undefined } = { preco: () => undefined, cotacao: () => undefined };
+export function usarPrecos(f: typeof fonte) {
+  fonte = f;
+}
+
+/** Tokens de um conjunto de sessões (só as do passo, quando informado). */
+export function tokensDas(sessoes: { passo: string; tokens?: number }[], passo?: string): number {
+  return sessoes.filter((s) => !passo || s.passo === passo).reduce((t, s) => t + (s.tokens ?? 0), 0);
 }
 
 /** 14:32:07 */

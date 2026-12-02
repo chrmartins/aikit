@@ -64,7 +64,34 @@ export function duracaoCurta(ms: number | undefined): string {
   return m < 60 ? `${m}m${dois(s % 60)}s` : `${Math.floor(m / 60)}h${dois(m % 60)}m`;
 }
 
-export const usd = (v: number | undefined) => `US$ ${(v ?? 0).toFixed(2).replace('.', ',')}`;
+/** $ 14,87 (o Claude Code informa o custo em dólares) */
+export const usd = (v: number | undefined) => `$ ${(v ?? 0).toFixed(2).replace('.', ',')}`;
+/** 12.345 tokens (o Codex e o Copilot informam tokens, não dólares) */
+export const tokens = (v: number | undefined) => `${Math.round(v ?? 0).toLocaleString('pt-BR')} tokens`;
+/** O gasto sempre com um valor: $ quando há custo, tokens quando há tokens; sem nada, zero na unidade do agente. */
+/** R$ 10,45 */
+export const brl = (v: number | undefined) => `R$ ${(v ?? 0).toFixed(2).replace('.', ',')}`;
+/** Tokens × preço ($ por 1 milhão) × cotação (R$ por $): em reais com cotação; em dólares sem ela; sem preço, só tokens. */
+export function comEstimativa(tok: number, preco: number | undefined, cot?: number): string {
+  if (!preco) return tokens(tok);
+  const dolares = (tok * preco) / 1_000_000;
+  return `${tokens(tok)} · ≈ ${cot ? brl(dolares * cot) : usd(dolares)}`;
+}
+export function gasto(custo: number | undefined, tok?: number, agente?: string): string {
+  const cot = precos.cotacao;
+  if (custo) return cot ? `${usd(custo)} · ≈ ${brl(custo * cot)}` : usd(custo);
+  const id = agente ?? 'claude';
+  if (!tok && id === 'claude') return cot ? `${usd(0)} · ≈ ${brl(0)}` : usd(0);
+  return comEstimativa(tok ?? 0, precos.porAgente[id], cot);
+}
+/** Preço do token de cada agente ($ por 1 milhão) e cotação do dólar, das preferências da máquina; o App atualiza. */
+let precos: { porAgente: Partial<Record<string, number>>; cotacao?: number } = { porAgente: {} };
+export const definirPrecos = (porAgente: Partial<Record<string, number>> | undefined, cotacao: number | undefined) => {
+  precos = { porAgente: porAgente ?? {}, cotacao };
+};
+/** Tokens de um conjunto de sessões (só as do passo, quando informado). */
+export const tokensDas = (sessoes: { passo: string; tokens?: number }[], passo?: string) =>
+  sessoes.filter((s) => !passo || s.passo === passo).reduce((t, s) => t + (s.tokens ?? 0), 0);
 
 export function hora(em: number | string | undefined): string {
   if (em === undefined) return '';

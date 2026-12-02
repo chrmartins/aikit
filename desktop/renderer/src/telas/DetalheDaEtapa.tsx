@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NIVEIS, nomeDoPasso, type Evento, type Nivel, type Recuperacao, type ResumoPasso, type Sessao } from '../../../../core/src/loops/tipos.js';
 import type { Ir } from '../App.tsx';
-import { api, classes, duracao, duracaoCurta, hora, plural, usd, usePolling, useTique } from '../apoio.ts';
+import { api, classes, duracao, duracaoCurta, gasto, hora, plural, tokensDas, usd, usePolling, useTique } from '../apoio.ts';
 import { Botao, Cartao, Icone, Marcador, PillDeStatus, Vazio } from '../componentes.tsx';
 
 const ROTULO_DO_NIVEL: Record<Nivel, string> = {
@@ -100,7 +100,7 @@ export function DetalheDaEtapa({ nome, numero, ir }: { nome: string; numero?: nu
               </div>
               <div className="numero">
                 <span className="sutil">Custo</span>
-                <strong className="mono">{usd(etapa.custo)}</strong>
+                <strong className="mono">{gasto(etapa.custo, tokensDas(etapa.sessoes ?? []), loop.config.agente)}</strong>
               </div>
             </div>
           )}
@@ -125,7 +125,7 @@ export function DetalheDaEtapa({ nome, numero, ir }: { nome: string; numero?: nu
                       </span>
                       <span className="mono pequeno sutil">
                         {p.situacao !== 'pendente' ? duracaoCurta(p.duracaoMs) : ''}
-                        <span className="coluna-custo">{p.custo > 0 ? usd(p.custo) : ''}</span>
+                        <span className="coluna-custo">{p.situacao === 'pendente' ? '' : gasto(p.custo, tokensDas(sessoes, p.id), loop.config.agente)}</span>
                       </span>
                     </div>
                     {p.detalhe && <span className="sutil pequeno">{p.detalhe}</span>}
@@ -139,7 +139,7 @@ export function DetalheDaEtapa({ nome, numero, ir }: { nome: string; numero?: nu
         <Cartao>
           <div className="linha-entre">
             <h2>Sessões do agente</h2>
-            <span className="sutil pequeno mono">{usd(sessoes.reduce((s, x) => s + x.custo, 0))}</span>
+            <span className="sutil pequeno mono">{gasto(sessoes.reduce((s, x) => s + x.custo, 0), tokensDas(sessoes), loop.config.agente)}</span>
           </div>
           {!sessoes.length ? (
             <p className="sutil">Nenhuma sessão registrada para esta etapa.</p>
@@ -150,7 +150,7 @@ export function DetalheDaEtapa({ nome, numero, ir }: { nome: string; numero?: nu
                   <th>sessão</th>
                   <th>turnos</th>
                   <th>duração</th>
-                  <th>custo</th>
+                  <th>gasto</th>
                 </tr>
               </thead>
               <tbody>
@@ -162,7 +162,8 @@ export function DetalheDaEtapa({ nome, numero, ir }: { nome: string; numero?: nu
                     <td className="mono">{s.turnos}</td>
                     <td className="mono">{duracaoCurta(s.duracaoMs)}</td>
                     <td className="mono" title={s.agente ? `${s.agente}${s.modelo ? ` · ${s.modelo}` : ''}` : undefined}>
-                      {s.premium !== undefined ? `${s.premium} premium` : !s.custo && s.tokens ? `${Math.round(s.tokens / 1000)}k tokens` : usd(s.custo)}
+                      {gasto(s.custo, s.tokens, loop.config.agente)}
+                      {s.premium !== undefined ? ` · ${s.premium} premium` : ''}
                     </td>
                   </tr>
                 ))}
@@ -193,7 +194,7 @@ function CartaoDeRecuperacao({ r }: { r: Recuperacao }) {
           <Icone nome="recuperado" tamanho={13} /> Recuperação {r.numero} · {r.resolvida ? 'resolvida' : r.precisaPessoa ? 'precisa de uma pessoa' : 'não resolveu'}
         </strong>
         <span className="mono pequeno sutil">
-          {hora(r.em)} · {usd(r.custo)}
+          {hora(r.em)}{r.custo ? ` · ${usd(r.custo)}` : ''}
         </span>
       </div>
       <dl>
