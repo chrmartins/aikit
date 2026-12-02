@@ -9,8 +9,8 @@ import { planejarLoop } from '../src/loops/planejador.js';
 import { sistema, textoDaMemoria } from '../src/loops/prompts.js';
 import { executarVigia } from '../src/loops/vigia.js';
 import { aprendizadosParaPrompt, linhasDeAprendizado, registrarAprendizado } from '../src/memoria/aprendizados.js';
-import { aprendizadosDosLoops, consolidarMemoria, gerarSkills } from '../src/memoria/geracao.js';
-import { contextoDoProjeto, listarSkills, pastaDeSkillsDoAgente, skillsParaPrompt } from '../src/memoria/skills.js';
+import { aprendizadosDosLoops, consolidarMemoria, escritaPermitida, gerarSkills } from '../src/memoria/geracao.js';
+import { contextoDoProjeto, listarSkills, pastaDeSkillsDoAgente, skillsParaPrompt, temReadmeComConteudo } from '../src/memoria/skills.js';
 import { repositorio, semAprovacaoDeFase } from './apoio.js';
 
 function escreverSkill(raiz: string, pasta: string, conteudo: string) {
@@ -135,4 +135,30 @@ test('o planejar orienta projetos sem documentação', () => {
   const texto = fs.readFileSync(new URL('../src/loops/prompts/planejar.md', import.meta.url), 'utf8');
   assert.match(texto, /copilot-instructions\.md/);
   assert.match(texto, /descubra pelo código/);
+});
+
+test('README curto mas útil conta; só o título não; vale README.* em qualquer caixa', () => {
+  const { raiz } = repositorio();
+  fs.rmSync(path.join(raiz, 'README.md'), { force: true });
+  assert.equal(temReadmeComConteudo(raiz), false, 'sem README');
+  fs.writeFileSync(path.join(raiz, 'README.md'), '# app\n\n');
+  assert.equal(temReadmeComConteudo(raiz), false, 'só o título não conta');
+  fs.rmSync(path.join(raiz, 'README.md'));
+  fs.writeFileSync(path.join(raiz, 'readme.txt'), 'App\n===\n\nmvn package && java -jar app.jar\n');
+  assert.equal(temReadmeComConteudo(raiz), true, 'readme.txt curto com o comando de build conta');
+  assert.equal(contextoDoProjeto(raiz).readme, true);
+});
+
+test('com o Copilot, a sessão pode atualizar as skills que já estão em .claude/skills', () => {
+  const { raiz } = repositorio();
+  assert.equal(escritaPermitida(raiz, '.github/skills'), '`.github/skills`');
+  escreverSkill(raiz, 'testes', '---\nname: testes\ndescription: Como escrever testes.\n---\n');
+  assert.equal(escritaPermitida(raiz, '.github/skills'), '`.github/skills` e `.claude/skills`');
+  assert.equal(escritaPermitida(raiz, '.github/skills', true), '`.github/skills`, `.claude/skills` e do `AGENTS.md`');
+  assert.equal(escritaPermitida(raiz, '.claude/skills'), '`.claude/skills`', 'sem repetir a pasta');
+  for (const p of ['skills', 'consolidar']) {
+    const texto = fs.readFileSync(new URL(`../src/loops/prompts/${p}.md`, import.meta.url), 'utf8');
+    assert.match(texto, /Não altere nada fora de \{\{PERMITIDO\}\}/, p);
+    assert.match(texto, /no(\s+)lugar onde ela está/, p);
+  }
 });

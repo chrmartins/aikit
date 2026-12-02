@@ -19,16 +19,32 @@ export const pastaDeSkillsDoAgente = (agente: IdAgente) => (agente === 'copilot'
 /** Arquivos de instruções que os agentes leem sozinhos. */
 export const ARQUIVOS_DE_INSTRUCOES = ['AGENTS.md', 'CLAUDE.md', '.github/copilot-instructions.md'];
 
+/**
+ * Algum README na raiz (README.md, readme.txt, README.rst…, sem diferenciar maiúsculas) com
+ * ao menos uma linha além do título: um README curto, mas útil, conta; um só com o título, não.
+ */
+export function temReadmeComConteudo(raiz: string): boolean {
+  let nomes: string[] = [];
+  try {
+    nomes = fs.readdirSync(raiz).filter((n) => /^readme(\.[a-z0-9]+)?$/i.test(n));
+  } catch {
+    return false;
+  }
+  return nomes.some((nome) => {
+    try {
+      const linhas = fs.readFileSync(path.join(raiz, nome), 'utf8').split(/\r?\n/).map((l) => l.trim());
+      // fora títulos (# …, ===, ---) e linhas vazias, sobra conteúdo?
+      return linhas.some((l) => l && !/^#/.test(l) && !/^[=\-]{3,}$/.test(l));
+    } catch {
+      return false;
+    }
+  });
+}
+
 /** O contexto que o projeto oferece aos agentes. */
 export function contextoDoProjeto(raiz: string): { instrucoes: string[]; readme: boolean; skills: number; vazio: boolean } {
   const instrucoes = ARQUIVOS_DE_INSTRUCOES.filter((a) => fs.existsSync(path.join(raiz, a)));
-  let readme = false;
-  try {
-    // um README de poucas linhas (só o título, gerado pelo template) não conta
-    readme = fs.readFileSync(path.join(raiz, 'README.md'), 'utf8').trim().length >= 300;
-  } catch {
-    /* sem README */
-  }
+  const readme = temReadmeComConteudo(raiz);
   const skills = listarSkills(raiz).filter((s) => !s.problemas.length).length;
   return { instrucoes, readme, skills, vazio: !instrucoes.length && !readme && !skills };
 }

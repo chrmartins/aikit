@@ -64,6 +64,17 @@ const PEDIDO_DO_AGENTS = `
    repetir o conteúdo delas.
 `;
 
+/**
+ * Onde a sessão de memória pode escrever: a pasta do agente (skills novas), as pastas onde
+ * já existem skills (são atualizadas onde estão: trocar do Claude para o Copilot não pode
+ * deixar as de .claude/skills intocáveis) e, quando pedido, o AGENTS.md.
+ */
+export function escritaPermitida(raiz: string, pasta: string, agentsMd = false): string {
+  const pastas = [...new Set([pasta, ...listarSkills(raiz).map((s) => path.dirname(path.dirname(s.arquivo)))])];
+  const itens = [...pastas.map((p) => `\`${p}\``), ...(agentsMd ? ['do `AGENTS.md`'] : [])];
+  return itens.length > 1 ? `${itens.slice(0, -1).join(', ')} e ${itens.at(-1)}` : itens[0];
+}
+
 async function sessao(projeto: Projeto, tipo: 'skills' | 'consolidar', valores: Record<string, string>, o: OpcoesDeMemoria, agentsMd = false): Promise<ResultadoDeMemoria> {
   garantirAikit(projeto);
   const agente = o.agente ?? agentePadrao();
@@ -81,7 +92,7 @@ async function sessao(projeto: Projeto, tipo: 'skills' | 'consolidar', valores: 
     prompt: montarPrompt(tipo, {
       PASTA_SKILLS: pasta,
       SKILLS: listaDeSkills(listarSkills(projeto.raiz)),
-      PERMITIDO: agentsMd ? `\`${pasta}\` e do \`AGENTS.md\`` : `\`${pasta}\``,
+      PERMITIDO: escritaPermitida(projeto.raiz, pasta, agentsMd),
       AGENTS: agentsMd ? PEDIDO_DO_AGENTS : '',
       E_AGENTS: agentsMd ? ' e o AGENTS.md' : '',
       ...valores,
