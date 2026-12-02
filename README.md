@@ -52,7 +52,8 @@ plano ─▶ FASES ─▶ ETAPAS (uma spec cada) ─▶ ITERAÇÃO com 8 passos 
   sessão nova começa e o loop pausa, dizendo o que fazer.
 - **Memória do projeto:** cada loop anota seus aprendizados (o que as sessões descobrem e as recuperações que
   resolveram) e toda sessão recebe essa memória. As **skills** do projeto (`.claude/skills/`) ensinam "como fazemos
-  aqui" a qualquer agente; o aikit gera as skills a partir do código e consolida os aprendizados em skills.
+  aqui" a qualquer agente; o aikit gera as skills a partir do código (em `.github/skills/` com o Copilot), escreve um `AGENTS.md` quando o projeto
+  não tem nenhuma instrução para agentes (comum em projetos antigos) e consolida os aprendizados em skills.
 - **Segurança:** comandos perigosos e arquivos de segredo (`.env`, chaves) bloqueados para o agente, bloqueios do
   próprio projeto (`seguranca` no `.aikit/config.json`) e checagem de segredos antes de cada commit.
 

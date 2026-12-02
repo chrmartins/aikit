@@ -4,7 +4,7 @@ import { AGENTES } from '../../../../core/src/agentes/agentes.js';
 import { agentePadrao } from '../../../../core/src/agentes/preferencias.js';
 import type { Atividade } from '../../../../core/src/loops/tipos.js';
 import { aprendizadosDosLoops, consolidarMemoria, gerarSkills, type ResultadoDeMemoria } from '../../../../core/src/memoria/geracao.js';
-import { listarSkills, PASTA_DE_SKILLS } from '../../../../core/src/memoria/skills.js';
+import { listarSkills, pastaDeSkillsDoAgente } from '../../../../core/src/memoria/skills.js';
 import { hora, mensagemDeErro } from '../../../../core/src/util/formato.js';
 import { useNavegacao } from '../App.js';
 import { Atalhos, Spinner } from '../comum.js';
@@ -57,7 +57,7 @@ export function TelaMemoria() {
   const espacoDaLista = Math.max(3, rows - 16);
   return (
     <Tela cols={cols} rows={rows}>
-      <Topo cols={cols} titulo="memória do projeto" sub={`skills em ${PASTA_DE_SKILLS}`} />
+      <Topo cols={cols} titulo="memória do projeto" sub={`skills em ${pastaDeSkillsDoAgente(agentePadrao())}`} />
       <Bloco crescer>
         <Box flexDirection="column" paddingY={1}>
           <Text color="gray" wrap="wrap">

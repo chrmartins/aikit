@@ -73,7 +73,10 @@ export interface InfoDosAgentes {
 
 /** A memória do projeto: skills e aprendizados dos loops. */
 export interface InfoDaMemoria {
+  /** Onde as skills geradas são escritas (depende do agente preferido). */
   pasta: string;
+  /** O contexto que o projeto já oferece aos agentes; `vazio`: nada (comum em projetos antigos). */
+  contexto: { instrucoes: string[]; readme: boolean; skills: number; vazio: boolean };
   skills: Skill[];
   aprendizados: { loop: string; arquivo: string; linhas: string[] }[];
 }

@@ -187,7 +187,11 @@ Cada sessão começa sem memória. O aikit guarda duas memórias e as põe no pr
 
 Fora dos loops (as skills ficam sem commit, para uma pessoa revisar):
 
-- `aikit memoria:gerar`: uma sessão (prompt `skills`) estuda o repositório e escreve de 3 a 8 skills de convenções.
+- `aikit memoria:gerar`: uma sessão (prompt `skills`) estuda o repositório e escreve de 3 a 8 skills de convenções,
+  em `.claude/skills/` (em `.github/skills/` quando o agente é o Copilot). Se o projeto não tem nenhum arquivo de
+  instruções (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`), a mesma sessão escreve também o `AGENTS.md`.
+- Projeto **sem contexto**: sem esses arquivos, sem README com conteúdo e sem skills válidas. O desktop (Memória do
+  projeto) e `aikit memoria` avisam e sugerem gerar.
 - `aikit memoria:consolidar [--loop=x]`: uma sessão (prompt `consolidar`) transforma os aprendizados dos loops em
   skills novas ou em atualizações das existentes, conferindo cada um no código.
 - Resposta estruturada das duas: `{ criadas, atualizadas, resumo }`; o que vale é o que existe no disco. As sessões

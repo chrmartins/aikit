@@ -2,7 +2,8 @@
  * Gerar e consolidar a memória do projeto, fora dos loops:
  *
  * - gerar: uma sessão do agente estuda o repositório e escreve skills de
- *   convenções ("como fazemos aqui") em .claude/skills/;
+ *   convenções ("como fazemos aqui") em .claude/skills/ (.github/skills/ com
+ *   o Copilot) e, num projeto sem instruções para agentes, o AGENTS.md;
  * - consolidar: uma sessão lê os aprendizados dos loops e os transforma em
  *   skills novas ou em atualizações das que existem.
  *
@@ -19,7 +20,7 @@ import { montarPrompt } from '../loops/prompts.js';
 import type { Atividade } from '../loops/tipos.js';
 import { garantirAikit, type Projeto } from '../projeto.js';
 import { arquivoDeAprendizados, linhasDeAprendizado } from './aprendizados.js';
-import { listarSkills, PASTA_DE_SKILLS, type Skill } from './skills.js';
+import { contextoDoProjeto, listarSkills, pastaDeSkillsDoAgente, PASTA_DE_SKILLS, type Skill } from './skills.js';
 
 export const ESQUEMA_MEMORIA = {
   type: 'object',
@@ -53,10 +54,23 @@ export interface ResultadoDeMemoria {
 const listaDeSkills = (skills: Skill[]) =>
   skills.length ? skills.map((s) => `- \`${s.arquivo}\` · **${s.nome}**: ${s.descricao || '(sem descrição)'}`).join('\n') : '- (nenhuma ainda)';
 
-async function sessao(projeto: Projeto, tipo: 'skills' | 'consolidar', valores: Record<string, string>, o: OpcoesDeMemoria): Promise<ResultadoDeMemoria> {
+/** O texto que pede o AGENTS.md, para um projeto sem nenhum arquivo de instruções. */
+const PEDIDO_DO_AGENTS = `
+4. O projeto não tem instruções para agentes (nem \`AGENTS.md\`, \`CLAUDE.md\` ou
+   \`.github/copilot-instructions.md\`). Crie também o \`AGENTS.md\` na raiz, curto
+   (até umas 60 linhas), em português: o que o projeto é; os módulos e onde fica
+   cada coisa; como rodar, testar e fazer o build; os padrões a seguir; e os
+   padrões antigos que não devem ser copiados. Aponte para as skills em vez de
+   repetir o conteúdo delas.
+`;
+
+async function sessao(projeto: Projeto, tipo: 'skills' | 'consolidar', valores: Record<string, string>, o: OpcoesDeMemoria, agentsMd = false): Promise<ResultadoDeMemoria> {
   garantirAikit(projeto);
   const agente = o.agente ?? agentePadrao();
   const modelo = o.modelo ?? (modeloPreferido(agente) || undefined);
+  const pasta = pastaDeSkillsDoAgente(agente);
+  const agents = path.join(projeto.raiz, 'AGENTS.md');
+  const tinhaAgents = fs.existsSync(agents);
   const antes = new Set(listarSkills(projeto.raiz).map((s) => s.arquivo));
   const fim = await sessaoDoAgente({
     agente,
@@ -64,7 +78,14 @@ async function sessao(projeto: Projeto, tipo: 'skills' | 'consolidar', valores: 
     rotulo: tipo === 'skills' ? 'gerar-skills' : 'consolidar-memoria',
     passo: tipo,
     tarefa: tipo,
-    prompt: montarPrompt(tipo, { PASTA_SKILLS: PASTA_DE_SKILLS, SKILLS: listaDeSkills(listarSkills(projeto.raiz)), ...valores }),
+    prompt: montarPrompt(tipo, {
+      PASTA_SKILLS: pasta,
+      SKILLS: listaDeSkills(listarSkills(projeto.raiz)),
+      PERMITIDO: agentsMd ? `\`${pasta}\` e do \`AGENTS.md\`` : `\`${pasta}\``,
+      AGENTS: agentsMd ? PEDIDO_DO_AGENTS : '',
+      E_AGENTS: agentsMd ? ' e o AGENTS.md' : '',
+      ...valores,
+    }),
     raiz: projeto.raiz,
     pasta: path.join(projeto.aikit, 'memoria', 'sessoes'),
     esquema: ESQUEMA_MEMORIA,
@@ -80,6 +101,7 @@ async function sessao(projeto: Projeto, tipo: 'skills' | 'consolidar', valores: 
   const skills = listarSkills(projeto.raiz);
   // o que existe no disco manda: a resposta do agente só complementa
   const criadas = skills.filter((s) => !antes.has(s.arquivo)).map((s) => s.arquivo);
+  if (!tinhaAgents && fs.existsSync(agents)) criadas.push('AGENTS.md');
   return {
     criadas,
     atualizadas: (r?.atualizadas ?? []).filter((a) => !criadas.includes(a)),
@@ -89,9 +111,9 @@ async function sessao(projeto: Projeto, tipo: 'skills' | 'consolidar', valores: 
   };
 }
 
-/** Estuda o projeto e escreve skills de convenções. */
+/** Estuda o projeto e escreve skills de convenções (e o AGENTS.md, se o projeto não tiver instruções). */
 export function gerarSkills(projeto: Projeto, o: OpcoesDeMemoria = {}): Promise<ResultadoDeMemoria> {
-  return sessao(projeto, 'skills', {}, o);
+  return sessao(projeto, 'skills', {}, o, !contextoDoProjeto(projeto.raiz).instrucoes.length);
 }
 
 /** Os aprendizados dos loops, para consolidar. */

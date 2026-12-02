@@ -5,7 +5,7 @@ import { agenteFalso, anteriorComparavel, avaliar, comparar, listarCenarios, lis
 import { criarConfigDoProjeto, lerConfig, lerTipos } from './config.js';
 import { executarEsteira, listarExecucoes } from './esteira/execucao.js';
 import { aprendizadosDosLoops, consolidarMemoria, gerarSkills, type ResultadoDeMemoria } from './memoria/geracao.js';
-import { listarSkills } from './memoria/skills.js';
+import { contextoDoProjeto, listarSkills } from './memoria/skills.js';
 import { AGENTES, ehIdDeAgente, IDS_DE_AGENTE, type IdAgente } from './agentes/agentes.js';
 import { agentePadrao, detectarAgentes, lerPreferencias, preferir } from './agentes/preferencias.js';
 import { ajustarGarantias, aprovar, alternarPausa, definirOrcamento, descartar, type Garantias, iniciar, parar, trocarAgente } from './loops/controle.js';
@@ -62,7 +62,8 @@ Sem argumentos abre a interface (Ink). Comandos sem tela:
                                               roda os cenários e mede (agente real exige --confirmar: gasta tokens)
   aikit avaliar:relatorios                    as avaliações já feitas
   aikit avaliar:comparar [--antes=id] [--depois=id]   compara duas avaliações (padrão: as duas últimas)
-  aikit memoria:gerar [--agente=…]            o agente estuda o projeto e escreve as skills (.claude/skills)
+  aikit memoria:gerar [--agente=…]            o agente estuda o projeto e escreve as skills (.claude/skills;
+                                              .github/skills com o Copilot) e o AGENTS.md, se faltar
   aikit memoria:consolidar [--loop=x]         transforma os aprendizados dos loops em skills
   aikit vigia <nome>                          (interno) executa o loop
 
@@ -221,6 +222,7 @@ export async function executarSemTela(a: Argumentos): Promise<number | undefined
     }
     case 'memoria': {
       const skills = listarSkills(projeto.raiz);
+      if (contextoDoProjeto(projeto.raiz).vazio) saida('! o projeto não tem contexto para os agentes (README, AGENTS.md, skills). Gere com: aikit memoria:gerar\n');
       saida(skills.length ? `skills (${skills.length}):` : 'nenhuma skill no projeto. Gere com: aikit memoria:gerar');
       for (const s of skills) saida(`  ${s.problemas.length ? '!' : '✔'} ${s.nome.padEnd(28)} ${s.arquivo}${s.problemas.length ? `  (${s.problemas.join('; ')})` : ''}`);
       const fontes = aprendizadosDosLoops(projeto);
@@ -239,7 +241,7 @@ export async function executarSemTela(a: Argumentos): Promise<number | undefined
       for (const c of r.atualizadas) saida(`~ ${c}`);
       for (const s of r.skills.filter((x) => x.problemas.length)) saida(`! ${s.arquivo}: ${s.problemas.join('; ')}`);
       if (r.resumo) saida(r.resumo);
-      saida('as skills ficaram sem commit: revise e versione quando estiverem boas');
+      saida('as skills (e o AGENTS.md, se foi criado) ficaram sem commit: revise e versione quando estiverem bons');
       return 0;
     }
     case 'agente': {
