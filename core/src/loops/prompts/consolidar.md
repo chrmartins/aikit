@@ -15,7 +15,8 @@ Skills que já existem:
 
 1. Separe o que é geral e duradouro (vale para qualquer trabalho futuro) do que
    foi só daquela etapa. Ignore o que for só daquela etapa.
-2. Para cada assunto geral, **atualize a skill existente** que trata dele ou,
+2. Para cada assunto geral, **atualize a skill existente** que trata dele, no
+   lugar onde ela está (mesmo que seja outra pasta de skills), ou,
    se nenhuma tratar, crie uma em `{{PASTA_SKILLS}}/<nome>/SKILL.md`, com o
    frontmatter:
 
@@ -29,7 +30,7 @@ Skills que já existem:
 3. Confira cada aprendizado no código antes de transformá-lo em regra: se o
    código atual não confirma, deixe de fora.
 
-**Não altere nada fora de `{{PASTA_SKILLS}}`** (os arquivos de aprendizados
+**Não altere nada fora de {{PERMITIDO}}** (os arquivos de aprendizados
 continuam como estão). Escreva em português, de forma concreta e curta.
 
 Responda com:

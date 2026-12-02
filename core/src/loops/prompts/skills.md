@@ -30,7 +30,9 @@ Skills que já existem:
 
 {{SKILLS}}
 
-Não duplique: melhore uma skill existente em vez de criar outra parecida.
+Não duplique: melhore uma skill existente em vez de criar outra parecida,
+no lugar onde ela está (mesmo que seja outra pasta de skills). Só as skills
+novas vão em `{{PASTA_SKILLS}}`.
 **Não altere nada fora de {{PERMITIDO}}.** Não invente convenções que o
 código não segue.
 
