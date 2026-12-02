@@ -51,7 +51,7 @@ mesmos **passos**, nesta ordem (as arestas do grafo):
 | `commitProposta` | Commit da proposta         | `git add -A -- <pasta do loop>` + `git commit -m "docs(<loop>): proposta da etapa N · <título>" -- <pasta do loop>`. Sem git ou nada a commitar → `pulado` | — |
 | `aplicar`        | Aplicar a spec             | sessões do Claude em lotes de até `limites.tarefasPorSessao` tarefas abertas (prompt `aplicar`). Uma sessão que não marca nenhuma tarefa conta como continuação; mais de `limites.continuacoes` seguidas → falha. Durante o passo, `agora.json.tarefas` mostra o progresso. Começa a proposta antecipada da próxima etapa | todas as tarefas do `tarefas.md` marcadas `[x]`; com `qualidade` e git, também a conferência da entrega (abaixo) |
 | `verificar`      | Verificar a mudança        | igual a `partida`, depois da implementação | todas as verificações passam |
-| `revisar`        | Revisar a entrega          | com `qualidade.revisar`: sessão nova (prompt `revisar`, só leitura) compara o diff desde `commitInicial` com a spec e responde `{ aprovado, resumo, problemas, tarefasNovas }`. Tarefas novas viram o grupo `## Revisão N` do `tarefas.md`; o aikit roda o Aplicar e o Verificar de novo, até `limites.revisoes` rodadas. Sem `qualidade.revisar` → `pulado` | todas as tarefas marcadas e as verificações passam |
+| `revisar`        | Revisar a entrega          | com `qualidade.revisar`: sessão nova (prompt `revisar`, só leitura) compara o diff desde `commitInicial` com a spec e responde `{ aprovado, resumo, problemas, tarefasNovas, evidencias }`. Cada critério de aceite precisa de uma evidência (`{ criterio, arquivo, teste }`) que o aikit confere no disco: o arquivo é de teste, existe e cita o nome do teste. Critério sem prova vira a tarefa "Teste do CA-N", mesmo com `aprovado: true`; o registro fica em `evidencias.md`, na pasta da spec. Tarefas novas viram o grupo `## Revisão N` do `tarefas.md`; o aikit roda o Aplicar e o Verificar de novo, até `limites.revisoes` rodadas. Sem `qualidade.revisar` → `pulado` | todas as tarefas marcadas e as verificações passam |
 | `arquivar`       | Arquivar a spec            | move `specs/NN-assunto` para `specs/arquivo/NN-assunto` (sem Claude) | a pasta existe em `specs/arquivo/` |
 | `commitEntrega`  | Commit da entrega          | `git add -A -- <escopo...> <pasta do loop>` + `git commit -m "<prefixoCommit>: <título>" -- <mesmos caminhos>`; marca a etapa como `entregue` com o hash, duração, custo e o resumo dos passos | — |
 
@@ -73,7 +73,8 @@ Os loops novos nascem com `config.qualidade = { criterios: true, revisar: true, 
   início); nenhuma linha adicionada em arquivo de teste desativa ou isola testes (`.skip`, `.only`, `xit`, `fit`,
   `@Disabled`, `@Ignore`, `pytest.mark.skip`…). Sem teste novo ou alterado: falha com `exigirTestes`, senão o passo
   fica `aviso`.
-- **Revisão:** o passo `revisar`, acima.
+- **Revisão:** o passo `revisar`, acima, com a evidência por critério (o teste que prova cada `CA-N`, conferido no disco;
+  que ele passa, garante o Verificar).
 
 Mudar as garantias de um loop parado: `aikit loops:garantias --loop=x --revisar=nao --exigir-testes=sim`
 (`loops:new` aceita `--sem-revisao`, `--exigir-testes` e `--sem-branch`).
