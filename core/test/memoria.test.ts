@@ -10,7 +10,7 @@ import { sistema, textoDaMemoria } from '../src/loops/prompts.js';
 import { executarVigia } from '../src/loops/vigia.js';
 import { aprendizadosParaPrompt, linhasDeAprendizado, registrarAprendizado } from '../src/memoria/aprendizados.js';
 import { aprendizadosDosLoops, consolidarMemoria, gerarSkills } from '../src/memoria/geracao.js';
-import { listarSkills, skillsParaPrompt } from '../src/memoria/skills.js';
+import { contextoDoProjeto, listarSkills, pastaDeSkillsDoAgente, skillsParaPrompt } from '../src/memoria/skills.js';
 import { repositorio, semAprovacaoDeFase } from './apoio.js';
 
 function escreverSkill(raiz: string, pasta: string, conteudo: string) {
@@ -92,8 +92,9 @@ test('os aprendizados no prompt têm limite: ficam os mais recentes', () => {
 
 test('gerar skills e consolidar os aprendizados em skills', async () => {
   const { projeto, log } = repositorio();
+  fs.writeFileSync(path.join(projeto.raiz, 'AGENTS.md'), '# Instruções\n');
   const gerado = await gerarSkills(projeto);
-  assert.deepEqual(gerado.criadas, ['.claude/skills/convencoes-do-projeto/SKILL.md']);
+  assert.deepEqual(gerado.criadas, ['.claude/skills/convencoes-do-projeto/SKILL.md'], 'com AGENTS.md, só as skills');
   assert.ok(gerado.skills.every((s) => !s.problemas.length));
   await assert.rejects(consolidarMemoria(projeto), /nenhum loop tem aprendizados/);
 
@@ -105,4 +106,33 @@ test('gerar skills e consolidar os aprendizados em skills', async () => {
   const consolidado = await consolidarMemoria(projeto);
   assert.deepEqual(consolidado.criadas, ['.claude/skills/aprendizados-dos-loops/SKILL.md']);
   assert.match(log('status', '--short'), /\?\? \.claude\//, 'as skills ficam sem commit, para uma pessoa revisar');
+});
+
+test('projeto sem contexto: o gerar escreve também o AGENTS.md', async () => {
+  const { projeto, raiz } = repositorio();
+  fs.rmSync(path.join(raiz, 'README.md'), { force: true });
+  for (const a of ['AGENTS.md', 'CLAUDE.md']) fs.rmSync(path.join(raiz, a), { force: true });
+  assert.equal(contextoDoProjeto(raiz).vazio, true);
+  const gerado = await gerarSkills(projeto);
+  assert.ok(gerado.criadas.includes('AGENTS.md'), gerado.criadas.join(', '));
+  assert.ok(fs.existsSync(path.join(raiz, 'AGENTS.md')));
+  const depois = contextoDoProjeto(raiz);
+  assert.deepEqual(depois.instrucoes, ['AGENTS.md']);
+  assert.equal(depois.vazio, false);
+});
+
+test('com o Copilot, as skills geradas vão para .github/skills e continuam visíveis', async () => {
+  const { projeto, raiz } = repositorio();
+  fs.writeFileSync(path.join(raiz, 'AGENTS.md'), '# Instruções\n');
+  assert.equal(pastaDeSkillsDoAgente('copilot'), '.github/skills');
+  assert.equal(pastaDeSkillsDoAgente('claude'), '.claude/skills');
+  const gerado = await gerarSkills(projeto, { agente: 'copilot' });
+  assert.deepEqual(gerado.criadas, ['.github/skills/convencoes-do-projeto/SKILL.md']);
+  assert.match(skillsParaPrompt(raiz), /\.github\/skills\/convencoes-do-projeto\/SKILL\.md/);
+});
+
+test('o planejar orienta projetos sem documentação', () => {
+  const texto = fs.readFileSync(new URL('../src/loops/prompts/planejar.md', import.meta.url), 'utf8');
+  assert.match(texto, /copilot-instructions\.md/);
+  assert.match(texto, /descubra pelo código/);
 });

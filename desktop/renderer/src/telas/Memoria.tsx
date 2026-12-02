@@ -49,6 +49,19 @@ export function Memoria() {
         </div>
       </div>
 
+      {memoria.contexto.vazio && !rodando && (
+        <div className="faixa faixa-ambar">
+          <Icone nome="aviso" />
+          <div>
+            <strong>Este projeto não tem contexto para os agentes</strong>
+            <span>
+              Sem README, AGENTS.md ou skills, cada sessão adivinha a estrutura pelo código. "Gerar skills do código" escreve as skills em{' '}
+              <code>{memoria.pasta}</code> e um AGENTS.md para você revisar.
+            </span>
+          </div>
+        </div>
+      )}
+
       {erro && (
         <div className="faixa faixa-vermelho">
           <Icone nome="x" />
@@ -73,7 +86,7 @@ export function Memoria() {
             ))}
             <div ref={fim} />
           </div>
-          {!rodando && <small className="sutil">As skills ficaram sem commit: revise e versione quando estiverem boas.</small>}
+          {!rodando && <small className="sutil">As skills (e o AGENTS.md, se foi criado) ficaram sem commit: revise e versione quando estiverem bons.</small>}
         </Cartao>
       )}
 

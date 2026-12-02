@@ -15,8 +15,13 @@ Objetivo do loop, escrito pelo usuário:
 
 Faça assim:
 
-1. Leia o `README.md` da raiz e dos módulos envolvidos (e o `CLAUDE.md` ou
-   `AGENTS.md`, se existirem) e a estrutura das pastas que o objetivo toca.
+1. Leia o `README.md` da raiz e dos módulos envolvidos (e o `AGENTS.md`, o
+   `CLAUDE.md` ou o `.github/copilot-instructions.md`, se existirem) e a
+   estrutura das pastas que o objetivo toca. Se o projeto não tiver nada disso
+   (comum em projetos antigos), descubra pelo código: arquivos de build e de
+   dependências, pontos de entrada, estrutura das pastas e testes existentes;
+   e registre em `regras` o que encontrou: onde fica cada coisa, os padrões a
+   seguir e os padrões antigos que não devem ser copiados.
 2. Descubra o ponto de partida: o que já existe, o que falta, o que serve de
    referência.
 3. Divida o objetivo em **fases** (2 a 5) e **etapas** (em geral 3 a 20), em ordem

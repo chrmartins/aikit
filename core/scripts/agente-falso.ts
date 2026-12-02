@@ -256,7 +256,14 @@ switch (tarefa) {
     const existia = fs.existsSync(arquivo);
     fs.writeFileSync(arquivo, `---\nname: ${nome}\ndescription: Convenções do projeto (agente falso). Use antes de mexer no código.\n---\n\n# ${nome}\n\n- siga o estilo existente\n`);
     await ferramenta('Write', { file_path: arquivo });
-    fim({ criadas: existia ? [] : [path.join(pasta, nome, 'SKILL.md')], atualizadas: existia ? [path.join(pasta, nome, 'SKILL.md')] : [], resumo: `skill ${nome} escrita` });
+    const criadas = existia ? [] : [path.join(pasta, nome, 'SKILL.md')];
+    // o prompt pede o AGENTS.md quando o projeto não tem instruções para agentes
+    if (/Crie também o `AGENTS\.md`/.test(prompt)) {
+      fs.writeFileSync(path.join(process.cwd(), 'AGENTS.md'), '# Projeto\n\nInstruções para agentes (agente falso).\n');
+      await ferramenta('Write', { file_path: 'AGENTS.md' });
+      criadas.push('AGENTS.md');
+    }
+    fim({ criadas, atualizadas: existia ? [path.join(pasta, nome, 'SKILL.md')] : [], resumo: `skill ${nome} escrita` });
     break;
   }
   case 'revisar': {

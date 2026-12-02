@@ -34,7 +34,7 @@ import { abrirProjeto, ARGS_NODE, ENTRADA_CLI, NODE, type Projeto, VERSAO } from
 import { esquecerProjeto, projetosRecentes, registrarProjeto, ultimoProjeto } from '../../core/src/recentes.js';
 import { agenteFalso, anteriorComparavel, comparar, listarCenarios, listarRelatorios } from '../../core/src/avaliacao/avaliacao.js';
 import { aprendizadosDosLoops } from '../../core/src/memoria/geracao.js';
-import { listarSkills, PASTA_DE_SKILLS } from '../../core/src/memoria/skills.js';
+import { contextoDoProjeto, listarSkills, pastaDeSkillsDoAgente } from '../../core/src/memoria/skills.js';
 import { checarAmbiente } from '../../core/src/status.js';
 import { mensagemDeErro, til } from '../../core/src/util/formato.js';
 import { branchDoProjeto } from '../../core/src/repositorios.js';
@@ -247,7 +247,8 @@ ipcMain.handle(CANAIS.avaliar, (evento, cenarios: string[], repeticoes: number) 
 );
 
 ipcMain.handle(CANAIS.memoria, () => ({
-  pasta: PASTA_DE_SKILLS,
+  pasta: pastaDeSkillsDoAgente(agentePadrao()),
+  contexto: contextoDoProjeto(projeto.raiz),
   skills: listarSkills(projeto.raiz),
   aprendizados: aprendizadosDosLoops(projeto),
 }));

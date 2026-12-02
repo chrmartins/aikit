@@ -7,10 +7,31 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import type { IdAgente } from '../agentes/agentes.js';
 
-/** Onde procurar skills (a primeira é onde o aikit escreve). */
+/** Onde procurar skills (a primeira é onde o aikit escreve, salvo com o Copilot). */
 export const PASTAS_DE_SKILLS = ['.claude/skills', '.github/skills', '.agents/skills', '.codex/skills'];
 export const PASTA_DE_SKILLS = PASTAS_DE_SKILLS[0];
+
+/** Onde o aikit escreve as skills geradas: o Copilot lê `.github/skills`; os outros, `.claude/skills`. */
+export const pastaDeSkillsDoAgente = (agente: IdAgente) => (agente === 'copilot' ? '.github/skills' : PASTA_DE_SKILLS);
+
+/** Arquivos de instruções que os agentes leem sozinhos. */
+export const ARQUIVOS_DE_INSTRUCOES = ['AGENTS.md', 'CLAUDE.md', '.github/copilot-instructions.md'];
+
+/** O contexto que o projeto oferece aos agentes. */
+export function contextoDoProjeto(raiz: string): { instrucoes: string[]; readme: boolean; skills: number; vazio: boolean } {
+  const instrucoes = ARQUIVOS_DE_INSTRUCOES.filter((a) => fs.existsSync(path.join(raiz, a)));
+  let readme = false;
+  try {
+    // um README de poucas linhas (só o título, gerado pelo template) não conta
+    readme = fs.readFileSync(path.join(raiz, 'README.md'), 'utf8').trim().length >= 300;
+  } catch {
+    /* sem README */
+  }
+  const skills = listarSkills(raiz).filter((s) => !s.problemas.length).length;
+  return { instrucoes, readme, skills, vazio: !instrucoes.length && !readme && !skills };
+}
 
 export interface Skill {
   nome: string;
