@@ -1,7 +1,7 @@
 import { Box, Text, useInput } from 'ink';
 import { useState } from 'react';
 import { entregues, etapas, listarLoops, ordenarPorStatus, statusEfetivo } from '../../../../core/src/loops/loops.js';
-import { cortar, duracao, ha, usd } from '../../../../core/src/util/formato.js';
+import { cortar, duracao, gasto, ha } from '../../../../core/src/util/formato.js';
 import { useNavegacao } from '../App.js';
 import { Atalhos, MiniBarra, Spinner } from '../comum.js';
 import { useDimensoes, usePolling } from '../hooks.js';
@@ -82,7 +82,7 @@ export function TelaLoops() {
                   </Text>
                   <Text color="gray">
                     {' '}
-                    · {duracao(l.totais.duracaoMs)} · {usd(l.totais.custo)} · {l.totais.execucoes} execução(ões)
+                    · {duracao(l.totais.duracaoMs)} · {gasto(l.totais.custo, l.totais.tokens, l.config.agente)} · {l.totais.execucoes} execução(ões)
                     {largo && l.ultimaExecucao ? ` · rodou ${ha(l.ultimaExecucao.inicio)}` : ''}
                   </Text>
                 </Text>

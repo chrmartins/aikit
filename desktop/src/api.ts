@@ -28,6 +28,12 @@ export interface InfoDoProjeto {
   escolhido: boolean;
   skills: number;
   loops: number;
+  /** Preço do token de cada agente nesta máquina (dólares por 1 milhão de tokens). */
+  precos: Partial<Record<IdAgente, number>>;
+  /** Cotação do dólar (R$ por US$ 1) nesta máquina; sem valor, o gasto fica em dólares. */
+  cotacao?: number;
+  /** Os valores já preenchidos e a data em que foram consultados. */
+  referenciaDosValores: { cotacao: number; precos: Partial<Record<IdAgente, number>>; data: string };
 }
 
 export type { ProjetoRecente } from '../../core/src/recentes.js';
@@ -121,6 +127,10 @@ export interface ApiAikit {
   status(): Promise<Checagem[]>;
   agentes(): Promise<InfoDosAgentes>;
   preferir(agente: IdAgente, modelo: string): Promise<Resposta>;
+  /** Preço do token de um agente (dólares por 1 milhão); 0 remove. */
+  definirPrecoDoToken(agente: IdAgente, valor: number): Promise<Resposta>;
+  /** Cotação do dólar (R$ por US$ 1); 0 remove. */
+  definirCotacao(valor: number): Promise<Resposta>;
   trocarAgente(nome: string, agente: IdAgente, modelo: string): Promise<Resposta>;
   /** Edita o plano de um loop parado; devolve a descrição da mudança. */
   editarPlano(nome: string, operacao: OperacaoDoPlano): Promise<Resposta<string>>;
@@ -163,6 +173,8 @@ export const CANAIS = {
   status: 'aikit:status',
   agentes: 'aikit:agentes',
   preferir: 'aikit:preferir',
+  definirPrecoDoToken: 'aikit:definirPrecoDoToken',
+  definirCotacao: 'aikit:definirCotacao',
   trocarAgente: 'aikit:trocarAgente',
   definirOrcamento: 'aikit:definirOrcamento',
   pedirAjustes: 'aikit:pedirAjustes',

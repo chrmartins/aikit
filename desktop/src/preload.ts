@@ -36,6 +36,8 @@ const api: ApiAikit = {
   status: chamar(CANAIS.status),
   agentes: chamar(CANAIS.agentes),
   preferir: chamar(CANAIS.preferir),
+  definirPrecoDoToken: chamar(CANAIS.definirPrecoDoToken),
+  definirCotacao: chamar(CANAIS.definirCotacao),
   trocarAgente: chamar(CANAIS.trocarAgente),
   definirOrcamento: chamar(CANAIS.definirOrcamento),
   pedirAjustes: chamar(CANAIS.pedirAjustes),

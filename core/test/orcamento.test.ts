@@ -22,10 +22,10 @@ test('custo: ao passar do limite, nenhuma sessão nova começa e o loop pausa; c
   definirOrcamento(projeto, 'caro', { custo: 0.3 });
   assert.equal(await executarVigia(projeto, 'caro'), 'pausado');
   const pausado = lerLoop(projeto, 'caro')!;
-  assert.match(pausado.ultimaExecucao?.motivo ?? '', /o orçamento do loop acabou: custo US\$ [\d,]+ de US\$ 0,30/);
+  assert.match(pausado.ultimaExecucao?.motivo ?? '', /o orçamento do loop acabou: custo \$ [\d,]+ de \$ 0,30/);
   assert.match(pausado.ultimaExecucao?.oQueFazer ?? '', /loops:orcamento --loop=caro/);
   assert.ok(pausado.totais.entregues < 3, 'parou antes de entregar tudo');
-  // a sessão em andamento termina: o gasto passa do limite em no máximo uma sessão (até US$ 0,45 no agente falso)
+  // a sessão em andamento termina: o gasto passa do limite em no máximo uma sessão (até $ 0,45 no agente falso)
   assert.ok(pausado.totais.custo < 0.3 + 0.46, `custo ${pausado.totais.custo}`);
   if (pausado.iteracao) assert.ok(pausado.iteracao.passos.every((p) => p.situacao !== 'rodando' && p.situacao !== 'falhou'), 'o passo interrompido volta para pendente');
   assert.ok(conferir(projeto, pausado).some((p) => /aumente o orçamento/.test(p)), 'continuar exige aumentar o orçamento');
@@ -80,6 +80,6 @@ test('orçamento: leitura, junção, limites e o que cada agente mede', () => {
   loop.totais.custo = 4;
   assert.deepEqual(
     limitesDoOrcamento(loop).map((l) => [l.nome, l.texto, l.fracao]),
-    [['custo', 'US$ 4,00 de US$ 10,00', 0.4]],
+    [['custo', '$ 4,00 de $ 10,00', 0.4]],
   );
 });

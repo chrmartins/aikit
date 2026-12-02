@@ -83,8 +83,9 @@ Pré-requisitos: **Node 22.18+**, **git** no projeto e **pelo menos um agente** 
 Cada máquina escolhe o seu agente e o modelo dele (menu **agente de IA** no CLI, tela **Status** no desktop, ou
 `aikit agente --usar=codex --modelo=…`). A escolha fica em `~/.aikit/preferencias.json` e vale para os loops novos.
 Cada loop guarda o agente e o modelo com que foi criado e pode trocar quando estiver parado (link **trocar** no painel
-do desktop ou `aikit loops:agente`). Só o Claude Code informa o custo em US$; com Codex e Copilot o aikit mostra os
-tokens.
+do desktop ou `aikit loops:agente`). Só o Claude Code informa o custo em dólares; com Codex e Copilot o aikit mostra os tokens. Na tela **Status**
+(ou `aikit cotacao` e `aikit agente:preco`) ficam a cotação do dólar e o preço do token de cada agente, já preenchidos
+com valores de referência: o gasto aparece também em reais (`$ 2,00 · ≈ R$ 11,18`, `2.000.000 tokens · ≈ R$ 33,54`).
 
 Da pasta do aikit:
 

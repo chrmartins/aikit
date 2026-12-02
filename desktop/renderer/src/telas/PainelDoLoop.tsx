@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { nomeDoPasso, type Agora, type Etapa, type Loop, type StatusLoop } from '../../../../core/src/loops/tipos.js';
 import type { AcaoDoLoop, EstadoDoLoop } from '../../../src/api.ts';
 import type { Ir } from '../App.tsx';
-import { api, classes, duracao, duracaoCurta, ha, hora, plural, usd, usePolling, useTique } from '../apoio.ts';
+import { api, classes, duracao, duracaoCurta, gasto, ha, hora, plural, tokensDas, usePolling, useTique } from '../apoio.ts';
 import { Barra, Botao, Cartao, Icone, Marcador, PillDeStatus, TOM_DO_STATUS } from '../componentes.tsx';
 import { EditorDoPlano } from './EditorDoPlano.tsx';
 import { CamposDeOrcamento, lerOrcamento, textoVazio, type TextoDoOrcamento } from '../CamposDeOrcamento.tsx';
@@ -188,7 +188,7 @@ function Cabecalho({ estado, ocupado, executar, ir }: { estado: EstadoDoLoop; oc
 
       <div className="numeros">
         <Numero rotulo="Tempo" valor={duracao(loop.totais.duracaoMs + (status === 'executando' ? emCurso : 0))} />
-        <Numero rotulo="Custo" valor={!loop.totais.custo && (loop.config.agente ?? 'claude') !== 'claude' ? 'não informado' : usd(loop.totais.custo)} />
+        <Numero rotulo="Custo" valor={gasto(loop.totais.custo, loop.totais.tokens, loop.config.agente)} />
         <Numero rotulo="Iteração" valor={it ? `${it.numero} de ${etapas.length}` : `${loop.totais.iteracoes} feitas`} />
         <Numero
           rotulo="Agora"
@@ -344,7 +344,7 @@ function RevisaoDaFase({ estado, executar, ocupado }: { estado: EstadoDoLoop; ex
           <h2>A fase "{a.fase}" foi entregue</h2>
           <p className="sutil">
             Revise o que foi entregue antes de seguir{a.proxima ? ` para a fase "${a.proxima}"` : ''}: aprove ou peça ajustes (eles viram uma etapa nova no
-            fim desta fase). {fase?.etapas.length} etapa(s) · {duracao(duracaoDaFase)} · {usd(custo)}
+            fim desta fase). {fase?.etapas.length} etapa(s) · {duracao(duracaoDaFase)} · {gasto(custo, (fase?.etapas ?? []).reduce((t, e) => t + tokensDas(e.sessoes ?? []), 0), loop.config.agente)}
           </p>
         </div>
       </div>
@@ -621,7 +621,7 @@ function EtapaAtual({ loop, status, agora, ir }: { loop: Loop; status: StatusLoo
           <h2>{e?.titulo}</h2>
           <code className="spec">specs/{e?.spec}/</code>
           <p className="sutil mono pequeno">
-            iniciada {hora(it.inicio)} · {duracao(agoraMs - new Date(it.inicio).getTime())} · {usd(custo)}
+            iniciada {hora(it.inicio)} · {duracao(agoraMs - new Date(it.inicio).getTime())} · {gasto(custo, tokensDas(agora?.sessoes ?? []), loop.config.agente)}
           </p>
         </div>
         <Botao icone="seta" onClick={() => ir({ tela: 'etapa', nome: loop.nome, etapa: it.etapa })}>
@@ -653,7 +653,7 @@ function EtapaAtual({ loop, status, agora, ir }: { loop: Loop; status: StatusLoo
                   </span>
                   <span className="mono pequeno sutil">
                     <span className={vivo ? 'tom-texto-ciano' : undefined}>{tempo !== undefined && situacao !== 'pendente' ? duracaoCurta(tempo) : ''}</span>
-                    <span className="coluna-custo">{passo && passo.custo > 0 ? usd(passo.custo) : situacao === 'pendente' ? '' : '–'}</span>
+                    <span className="coluna-custo">{situacao === 'pendente' ? '' : gasto(passo?.custo, tokensDas(agora?.sessoes ?? [], p.id), loop.config.agente)}</span>
                   </span>
                 </div>
                 {vivo && p.id === 'aplicar' && agora?.tarefas && (
@@ -716,7 +716,7 @@ function FeedDoAgente({ loop, agora, status }: { loop: Loop; agora?: Agora; stat
         ))}
       </ul>
       <div className="rodape-cartao sutil">
-        {sessoes.length ? `${plural(sessoes.length, 'sessão', 'sessões')} nesta etapa · ${usd(custo)}` : `${plural(loop.totais.sessoes, 'sessão', 'sessões')} no loop`}
+        {sessoes.length ? `${plural(sessoes.length, 'sessão', 'sessões')} nesta etapa · ${gasto(custo, tokensDas(sessoes), loop.config.agente)}` : `${plural(loop.totais.sessoes, 'sessão', 'sessões')} no loop`}
         {agora?.espera && <span className="tom-texto-ambar"> · {agora.espera}</span>}
       </div>
     </Cartao>
@@ -729,7 +729,7 @@ function Metricas({ loop }: { loop: Loop }) {
   const t = loop.totais;
   const cartoes: { rotulo: string; valor: string; detalhe: string; tom?: string }[] = [
     { rotulo: 'Iterações', valor: String(t.iteracoes), detalhe: `${t.entregues} entregues` },
-    { rotulo: 'Sessões do agente', valor: String(t.sessoes), detalhe: t.sessoes ? `${t.turnos} turnos · média ${usd(t.custo / t.sessoes)}` : 'nenhuma ainda' },
+    { rotulo: 'Sessões do agente', valor: String(t.sessoes), detalhe: t.sessoes ? `${t.turnos} turnos · média ${gasto(t.custo / t.sessoes, (t.tokens ?? 0) / t.sessoes, loop.config.agente)}` : 'nenhuma ainda' },
     { rotulo: 'Verificações', valor: String(t.verificacoes), detalhe: 'build, lint, tipos e testes' },
     { rotulo: 'Correções', valor: String(t.correcoes), detalhe: 'ajustes feitos depois de verificar' },
     {

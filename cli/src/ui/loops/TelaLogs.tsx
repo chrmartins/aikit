@@ -2,7 +2,7 @@ import { Box, Text, useInput } from 'ink';
 import { useMemo, useState } from 'react';
 import { caminhos, etapas, lerEventos } from '../../../../core/src/loops/loops.js';
 import { type Evento, type Nivel, NIVEIS, nomeDoPasso, PASSOS, type PassoIteracao, type ResumoPasso, type Sessao } from '../../../../core/src/loops/tipos.js';
-import { duracao, hora, usd } from '../../../../core/src/util/formato.js';
+import { duracao, gasto, hora, tokensDas, usd } from '../../../../core/src/util/formato.js';
 import { useNavegacao } from '../App.js';
 import { Atalhos, Marcador, Realce } from '../comum.js';
 import { useDimensoes, usePolling } from '../hooks.js';
@@ -29,7 +29,7 @@ function LinhaLog({ e, termos }: { e: Evento; termos: string[] }) {
   );
 }
 
-function ResumoDoPasso({ passo, sessoes, cols }: { passo: PassoIteracao | ResumoPasso; sessoes: Sessao[]; cols: number }) {
+function ResumoDoPasso({ passo, sessoes, cols, agente }: { passo: PassoIteracao | ResumoPasso; sessoes: Sessao[]; cols: number; agente?: string }) {
   const recs = passo.recuperacoes ?? [];
   const metade = Math.floor((cols - 4) / 2);
   const totalCusto = sessoes.reduce((s, x) => s + x.custo, 0);
@@ -54,7 +54,7 @@ function ResumoDoPasso({ passo, sessoes, cols }: { passo: PassoIteracao | Resumo
                 </Text>
                 {r && !ultima && (
                   <Text color="gray" wrap="truncate-end">
-                    entre #{i + 1} e #{i + 2}: <Text bold color="white">recuperação {r.numero}</Text> · {usd(r.custo)}
+                    entre #{i + 1} e #{i + 2}: <Text bold color="white">recuperação {r.numero}</Text>{r.custo ? ` · ${usd(r.custo)}` : ''}
                   </Text>
                 )}
               </Box>
@@ -70,7 +70,7 @@ function ResumoDoPasso({ passo, sessoes, cols }: { passo: PassoIteracao | Resumo
             <Text key={s.rotulo + s.inicio} wrap="truncate-end">
               <Text color={s.ok ? undefined : 'red'}>{s.rotulo.padEnd(18).slice(0, 18)}</Text>
               <Text color="gray">
-                {duracao(s.duracaoMs).padStart(8)} {usd(s.custo).padStart(10)} {String(s.turnos).padStart(3)} turnos
+                {duracao(s.duracaoMs).padStart(8)} {gasto(s.custo, s.tokens, agente).padStart(14)} {String(s.turnos).padStart(3)} turnos
               </Text>
             </Text>
           ))}
@@ -78,7 +78,7 @@ function ResumoDoPasso({ passo, sessoes, cols }: { passo: PassoIteracao | Resumo
           {sessoes.length > 1 && (
             <Text bold>
               {'total'.padEnd(18)}
-              {duracao(totalDur).padStart(8)} {usd(totalCusto).padStart(10)} {String(totalTurnos).padStart(3)} turnos
+              {duracao(totalDur).padStart(8)} {gasto(totalCusto, tokensDas(sessoes), agente).padStart(14)} {String(totalTurnos).padStart(3)} turnos
             </Text>
           )}
         </Box>
@@ -115,7 +115,7 @@ function ResumoDoPasso({ passo, sessoes, cols }: { passo: PassoIteracao | Resumo
   );
 }
 
-function ResumoDaEtapa({ passos }: { passos: (PassoIteracao | ResumoPasso)[] }) {
+function ResumoDaEtapa({ passos, sessoes, agente }: { passos: (PassoIteracao | ResumoPasso)[]; sessoes: Sessao[]; agente?: string }) {
   return (
     <Box flexDirection="column">
       <Text color="gray" bold>
@@ -125,7 +125,7 @@ function ResumoDaEtapa({ passos }: { passos: (PassoIteracao | ResumoPasso)[] }) 
         <Text key={p.id} wrap="truncate-end">
           <Marcador s={p.situacao} girar={false} /> {nomeDoPasso(p.id).padEnd(28)}
           <Text color="gray">
-            {(p.situacao === 'pendente' ? '' : duracao(p.duracaoMs)).padStart(9)} {(p.situacao === 'pendente' ? '' : usd(p.custo)).padStart(10)}
+            {(p.situacao === 'pendente' ? '' : duracao(p.duracaoMs)).padStart(9)} {(p.situacao === 'pendente' ? '' : gasto(p.custo, tokensDas(sessoes, p.id), agente)).padStart(14)}
             {p.tentativas > 1 ? `  ${p.tentativas} tentativas` : ''}
             {p.recuperacoes?.length ? ` · ${p.recuperacoes.length} recuperação(ões)` : ''}
           </Text>
@@ -227,7 +227,7 @@ export function TelaLogs({ nome, etapa: numero, passo: idPasso }: { nome: string
                   </Text>
                 </Text>
                 <Text bold>
-                  {duracao(passoAtual.duracaoMs)} · {usd(passoAtual.custo)} · {passoAtual.tentativas} tentativa(s) · {sessoes.length} sessão(ões)
+                  {duracao(passoAtual.duracaoMs)} · {gasto(passoAtual.custo, tokensDas(sessoes), loop?.config.agente)} · {passoAtual.tentativas} tentativa(s) · {sessoes.length} sessão(ões)
                 </Text>
               </Box>
             ) : (
@@ -236,13 +236,13 @@ export function TelaLogs({ nome, etapa: numero, passo: idPasso }: { nome: string
                   Etapa {numero} · {etapa?.titulo}
                 </Text>
                 <Text color="gray">
-                  {etapa?.status === 'entregue' ? `entregue · commit ${etapa.commit ?? '–'} · ${duracao(etapa.duracaoMs)} · ${usd(etapa.custo)}` : it ? `em andamento · iteração ${it.numero}` : 'pendente'}
+                  {etapa?.status === 'entregue' ? `entregue · commit ${etapa.commit ?? '–'} · ${duracao(etapa.duracaoMs)} · ${gasto(etapa.custo, tokensDas(etapa.sessoes ?? []), loop?.config.agente)}` : it ? `em andamento · iteração ${it.numero}` : 'pendente'}
                 </Text>
               </Box>
             )}
           </Bloco>
           <Divisor cols={cols} />
-          <Bloco>{passoAtual ? <ResumoDoPasso passo={passoAtual} sessoes={sessoes} cols={cols} /> : passos.length ? <ResumoDaEtapa passos={passos} /> : <Text color="gray">ainda não começou</Text>}</Bloco>
+          <Bloco>{passoAtual ? <ResumoDoPasso passo={passoAtual} sessoes={sessoes} cols={cols} agente={loop?.config.agente} /> : passos.length ? <ResumoDaEtapa passos={passos} sessoes={sessoes} agente={loop?.config.agente} /> : <Text color="gray">ainda não começou</Text>}</Bloco>
           <Divisor cols={cols} />
         </>
       )}

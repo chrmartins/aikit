@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { lerArgumentos } from '../../core/src/args.js';
 import { casa, termosDe } from '../src/ui/menu/busca.js';
 import { corDoDegrade } from '../src/ui/menu/logo.js';
-import { duracao, duracaoCurta, kebab, usd } from '../../core/src/util/formato.js';
+import { comEstimativa, duracao, duracaoCurta, gasto, kebab, usd } from '../../core/src/util/formato.js';
 
 test('busca: todos os termos, sem acento, em grupo + item', () => {
   const grupo = { titulo: 'Testes', palavras: ['esteira'] };
@@ -18,7 +18,14 @@ test('formatos', () => {
   assert.equal(duracao(4_000), '0m04s');
   assert.equal(duracaoCurta(2_000), '2s');
   assert.equal(duracaoCurta(75_000), '1m15s');
-  assert.equal(usd(14.87), 'US$ 14,87');
+  assert.equal(usd(14.87), '$ 14,87');
+  assert.equal(gasto(1.9, 5000, 'claude'), '$ 1,90');
+  assert.equal(gasto(0, 12345, 'copilot'), '12.345 tokens');
+  assert.equal(gasto(0, 0, 'copilot'), '0 tokens', 'sem dado ainda: zero na unidade do agente');
+  assert.equal(gasto(0, 0, 'claude'), '$ 0,00');
+  assert.equal(gasto(0, 0), '$ 0,00', 'sem agente: o padrão é o Claude');
+  assert.equal(comEstimativa(2_000_000, 3), '2.000.000 tokens · ≈ $ 6,00', 'preço em $ por 1 milhão de tokens');
+  assert.equal(comEstimativa(12_345, undefined), '12.345 tokens');
   assert.equal(kebab('Repositório de Lançamentos!'), 'repositorio-de-lancamentos');
   assert.equal(corDoDegrade(0, 10, ['#000000', '#ffffff']), '#000000');
 });

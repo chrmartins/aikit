@@ -1804,3 +1804,17 @@ nav {
   border-color: transparent;
   color: #fff;
 }
+
+/* Status · gasto em reais: a explicação de dinheiro, crédito e token */
+.explicacao-gasto {
+  border: 1px solid var(--borda, rgba(127, 127, 127, 0.25));
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 8px 0 16px;
+}
+.explicacao-gasto ul {
+  margin: 8px 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}

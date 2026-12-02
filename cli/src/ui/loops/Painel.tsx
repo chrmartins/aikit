@@ -7,7 +7,7 @@ import { alternarPausa, aprovar, conferir, descartar, iniciar, parar } from '../
 import { etapas, faseDe } from '../../../../core/src/loops/loops.js';
 import { nomeDoPasso, type Situacao } from '../../../../core/src/loops/tipos.js';
 import { VERSAO } from '../../../../core/src/projeto.js';
-import { cortar, duracao, ha, hora, mensagemDeErro, usd } from '../../../../core/src/util/formato.js';
+import { cortar, duracao, gasto, ha, hora, mensagemDeErro, tokensDas } from '../../../../core/src/util/formato.js';
 import { useNavegacao } from '../App.js';
 import { Atalhos, Barra, Marcador, MiniBarra, Spinner } from '../comum.js';
 import { useDimensoes, usePolling, useTique } from '../hooks.js';
@@ -43,7 +43,7 @@ function Cabecalho({ e, largura }: { e: EstadoDoLoop; largura: number }) {
           <Text color="gray">tempo </Text>
           <Text bold>{duracao(tempoTotal(e, agora))}</Text>
           <Text color="gray">   custo </Text>
-          <Text bold>{usd(loop.totais.custo)}</Text>
+          <Text bold>{gasto(loop.totais.custo, loop.totais.tokens, loop.config.agente)}</Text>
           {fase && (
             <>
               <Text color="gray">   fase </Text>
@@ -135,11 +135,13 @@ function FasesEmLinha({ e }: { e: EstadoDoLoop }) {
   );
 }
 
-function LinhaPasso({ id, situacao, duracaoMs, custo, tentativas, recuperado, cor, ativo, largo }: {
+function LinhaPasso({ id, situacao, duracaoMs, custo, tokens, agente, tentativas, recuperado, cor, ativo, largo }: {
   id: string;
+  agente?: string;
   situacao: Situacao;
   duracaoMs?: number;
   custo?: number;
+  tokens?: number;
   tentativas?: number;
   recuperado?: boolean;
   cor: string;
@@ -163,7 +165,7 @@ function LinhaPasso({ id, situacao, duracaoMs, custo, tentativas, recuperado, co
         <Text color={ativo ? c : undefined}>{situacao === 'pendente' ? '' : duracao(duracaoMs)}</Text>
       </Box>
       <Box width={11} justifyContent="flex-end">
-        <Text color="gray">{situacao === 'pendente' ? '' : usd(custo)}</Text>
+        <Text color="gray">{situacao === 'pendente' ? '' : gasto(custo, tokens, agente)}</Text>
       </Box>
       {(tentativas ?? 0) > 1 && (
         <Text color="yellow" wrap="truncate-end">
@@ -209,7 +211,7 @@ function EtapaAtual({ e, numero, largura, altura }: { e: EstadoDoLoop; numero: n
       <Text color="gray" wrap="truncate-end">
         {fase?.nome} · {etapa.spec}
         {it && ` · iniciada ${hora(it.inicio)}`}
-        {(it || etapa.status === 'entregue') && ` · ${duracao(durIt)} · ${usd(custoIt)}`}
+        {(it || etapa.status === 'entregue') && ` · ${duracao(durIt)} · ${gasto(custoIt, tokensDas(it ? (e.agora?.sessoes ?? []) : (etapa.sessoes ?? [])), loop.config.agente)}`}
         {etapa.specPronta && ' · spec pronta'}
       </Text>
       <Text> </Text>
@@ -225,6 +227,8 @@ function EtapaAtual({ e, numero, largura, altura }: { e: EstadoDoLoop; numero: n
                 situacao={ativo ? 'rodando' : p.situacao}
                 duracaoMs={dur}
                 custo={p.custo}
+                tokens={tokensDas(e.agora?.sessoes ?? [], p.id)}
+                agente={loop.config.agente}
                 tentativas={p.tentativas}
                 recuperado={p.recuperacoes?.some((r) => r.resolvida)}
                 cor={cor}
@@ -357,7 +361,7 @@ function Aviso({ e }: { e: EstadoDoLoop }) {
   if (status === 'concluido')
     return (
       <Text color="green" bold>
-        ✔ todas as etapas entregues · {duracao(loop.totais.duracaoMs)} · {usd(loop.totais.custo)} · {loop.totais.commits} commits
+        ✔ todas as etapas entregues · {duracao(loop.totais.duracaoMs)} · {gasto(loop.totais.custo, loop.totais.tokens, loop.config.agente)} · {loop.totais.commits} commits
       </Text>
     );
   return (

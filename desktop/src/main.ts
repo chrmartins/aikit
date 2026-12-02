@@ -12,7 +12,7 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electro
 import { arquivoDeConfig, criarConfigDoProjeto, lerConfig, type TipoDeTeste } from '../../core/src/config.js';
 import { executarEsteira, lerExecucao, listarExecucoes, novoRegistro, type RegistroDeTeste } from '../../core/src/esteira/execucao.js';
 import { AGENTES, ehIdDeAgente, type IdAgente } from '../../core/src/agentes/agentes.js';
-import { agentePadrao, arquivoDePreferencias, detectarAgentes, lerPreferencias, preferir } from '../../core/src/agentes/preferencias.js';
+import { agentePadrao, arquivoDePreferencias, COTACAO_PADRAO, PRECOS_PADRAO, REFERENCIA_DOS_VALORES, definirCotacao, definirPrecoDoToken, detectarAgentes, lerPreferencias, preferir } from '../../core/src/agentes/preferencias.js';
 import { ajustarGarantias, alternarPausa, aprovar, conferir, definirOrcamento, descartar, type Garantias, iniciar, parar, trocarAgente } from '../../core/src/loops/controle.js';
 import { editarPlano, type OperacaoDoPlano, travaDaEtapa } from '../../core/src/loops/edicao.js';
 import { aprovarFase, pedirAjustes } from '../../core/src/loops/fases.js';
@@ -96,6 +96,9 @@ ipcMain.handle(CANAIS.projeto, () => ({
   escolhido,
   skills: listarSkills(projeto.raiz).length,
   loops: listarLoops(projeto).length,
+  precos: lerPreferencias().precos ?? {},
+  cotacao: lerPreferencias().cotacao,
+  referenciaDosValores: { cotacao: COTACAO_PADRAO, precos: PRECOS_PADRAO, data: REFERENCIA_DOS_VALORES },
 }));
 
 ipcMain.handle(CANAIS.projetosRecentes, () => projetosRecentes().map((p) => ({ ...p, atual: escolhido && p.raiz === projeto.raiz })));
@@ -343,6 +346,10 @@ ipcMain.handle(CANAIS.agentes, () => ({
 }));
 
 ipcMain.handle(CANAIS.preferir, (_e, agente: IdAgente, modelo: string) => responder(() => preferir(agenteValido(agente), modelo)));
+
+ipcMain.handle(CANAIS.definirPrecoDoToken, (_e, agente: IdAgente, valor: number) => responder(() => definirPrecoDoToken(agenteValido(agente), Number(valor) || undefined)));
+
+ipcMain.handle(CANAIS.definirCotacao, (_e, valor: number) => responder(() => definirCotacao(Number(valor) || undefined)));
 
 ipcMain.handle(CANAIS.trocarAgente, (_e, nome: string, agente: IdAgente, modelo: string) => responder(() => trocarAgente(projeto, nome, agenteValido(agente), modelo)));
 

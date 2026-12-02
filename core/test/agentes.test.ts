@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { AGENTES, concluirLeitura, novaLeitura } from '../src/agentes/agentes.js';
-import { agentePadrao, detectarAgentes, lerPreferencias, modeloPreferido, preferir } from '../src/agentes/preferencias.js';
+import { agentePadrao, COTACAO_PADRAO, definirCotacao, definirPrecoDoToken, detectarAgentes, lerPreferencias, modeloPreferido, PRECOS_PADRAO, precoDoToken, preferir } from '../src/agentes/preferencias.js';
+import { gasto } from '../src/util/formato.js';
 import { ehCotaEsgotada, respostaEstruturada } from '../src/agentes/sessao.js';
 import { aprovar, conferir, trocarAgente } from '../src/loops/controle.js';
 import { criarDeSpecs, etapas, lerLoop } from '../src/loops/loops.js';
@@ -42,6 +43,32 @@ test('preferências da máquina: agente e modelo de cada agente', () => {
   assert.equal(modeloPreferido('copilot'), 'auto');
   assert.equal(modeloPreferido('codex'), '');
   assert.ok(detectarAgentes().every((a) => a.instalado && a.onde?.startsWith('AIKIT_')));
+});
+
+test('gasto em reais: preço do token e cotação já preenchidos, alteráveis e desligáveis', async () => {
+  repositorio();
+  const espera = () => new Promise((r) => setTimeout(r, 2100)); // as preferências são relidas a cada 2 s
+  assert.equal(precoDoToken('copilot'), PRECOS_PADRAO.copilot, 'já vem preenchido');
+  assert.equal(lerPreferencias().cotacao, COTACAO_PADRAO);
+  await espera();
+  // 2.000.000 tokens × $ 3 por milhão = $ 6,00 × 5,59 = R$ 33,54
+  assert.equal(gasto(0, 2_000_000, 'copilot'), '2.000.000 tokens · ≈ R$ 33,54');
+  assert.equal(gasto(2, 0, 'claude'), '$ 2,00 · ≈ R$ 11,18', 'quem informa custo: dólares e reais');
+  definirPrecoDoToken('copilot', 2);
+  definirCotacao(5);
+  preferir('copilot', 'auto');
+  assert.equal(precoDoToken('copilot'), 2, 'trocar a preferência não apaga o preço');
+  await espera();
+  assert.equal(gasto(0, 2_000_000, 'copilot'), '2.000.000 tokens · ≈ R$ 20,00');
+  definirCotacao(0);
+  await espera();
+  assert.equal(gasto(0, 2_000_000, 'copilot'), '2.000.000 tokens · ≈ $ 4,00', 'sem cotação: estimativa em dólares');
+  definirPrecoDoToken('copilot', 0);
+  await espera();
+  assert.equal(precoDoToken('copilot'), undefined, '0 desliga (e não volta o padrão)');
+  assert.equal(gasto(0, 12_345, 'copilot'), '12.345 tokens');
+  assert.throws(() => definirPrecoDoToken('codex', -1), /maior ou igual a zero/);
+  assert.throws(() => definirCotacao(-1), /maior ou igual a zero/);
 });
 
 test('um loop novo nasce com o agente preferido; trocar o agente vale para o loop parado', async () => {
